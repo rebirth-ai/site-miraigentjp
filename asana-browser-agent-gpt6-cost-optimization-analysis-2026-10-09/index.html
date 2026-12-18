@@ -1,0 +1,117 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Asana、ブラウザエージェントの推定モデル費用を76倍改善：GPT‑6 Astra/Codexで探った履歴最適化 | Miraigent AI ニュース</title><meta name="description" content="Asanaはブラウザエージェントの履歴保持とキャッシュ方針を見直し、GPT‑6.1 Solの推定モデル費用と実行時間を改善しました。一次情報の数値と導入前の確認点を整理します。"><link rel="canonical" href="https://miraigent.jp/asana-browser-agent-gpt6-cost-optimization-analysis-2026-10-09/">
+<meta property="og:type" content="article"><meta property="og:title" content="Asana、ブラウザエージェントの推定モデル費用を76倍改善：GPT‑6 Astra/Codexで探った履歴最適化 | Miraigent AI ニュース"><meta property="og:url" content="https://miraigent.jp/asana-browser-agent-gpt6-cost-optimization-analysis-2026-10-09/"><meta property="og:site_name" content="Miraigent AI ニュース">
+<style>:root{--fg:#1b1f24;--bg:#fff;--link:#0b57d0;--hd:#0f172a;--hdfg:#fff;--nt:#eef2ff;--ac:#0b57d0;--h2bg:#f3f6fb;--bd:#e2e8f0;--card:#fff}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.85;color:var(--fg);background:var(--bg)}
+a{color:var(--link)}header.site{background:var(--hd);color:var(--hdfg);padding:14px 16px}header.site a{color:var(--hdfg);text-decoration:none;font-weight:700;font-size:1.2rem}
+header.site p{margin:2px 0 0;font-size:.8rem;opacity:.8}.notice{background:var(--nt);color:var(--fg);font-size:.8rem;padding:8px 16px;text-align:center}
+main{max-width:820px;margin:0 auto;padding:20px 16px 40px}article img{max-width:100%;height:auto}article iframe{max-width:100%}
+h1{font-size:1.6rem;line-height:1.4;margin:.2em 0 .3em}.date{font-size:.85rem;opacity:.7;margin-bottom:1.2em}
+article h2{border-left:5px solid var(--ac);padding:.3em .6em;background:var(--h2bg);font-size:1.3rem;margin-top:2em}
+article table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}article td,article th{border:1px solid var(--bd);padding:6px}
+.cards{list-style:none;padding:0;margin:0;display:grid;gap:14px}.cards li{border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--card)}
+.cards a{display:flex;gap:12px;text-decoration:none;color:inherit;padding:10px}.cards img{width:120px;height:80px;object-fit:cover;flex:none;border-radius:4px}
+.cards .t{font-weight:700;line-height:1.5}.cards .d{font-size:.8rem;opacity:.7}.pager{display:flex;justify-content:space-between;margin-top:24px}
+footer.site{border-top:1px solid var(--bd);padding:20px 16px;text-align:center;font-size:.8rem;opacity:.8}</style></head><body>
+<header class="site"><a href="/">Miraigent AI ニュース</a><p>海外の AI ニュースを、日本の仕事目線で読み解く</p></header><div class="notice">現在サイトを復旧中のため、一部の画像やページを表示できない場合があります。</div>
+<main><article><h1>Asana、ブラウザエージェントの推定モデル費用を76倍改善：GPT‑6 Astra/Codexで探った履歴最適化</h1><div class="date">2026-10-11</div><p class="answer"><strong>先に結論</strong><br />同社によると、AsanaはGPT‑6 AstraをCodexで調査役として使い、GPT‑6.1 Solの最適化ワークフローで<strong>推定モデル費用を76倍改善</strong>し、<strong>実行時間を約5倍短縮</strong>しました。日本企業が同様の手法を試す場合は、<mark><strong>まずは限定実験で費用・時間・完了率を確認する</strong></mark>ことを推奨します。限定実験で得た実測を基に、モデル選定、キャッシュ戦略、再現性の担保をルール化すれば本格導入の判断材料になります。</p>
+<section class="gab-diagram" role="group" aria-label="履歴とキャッシュを最適化して入力量を減らすフロー図" style="box-sizing:border-box;width:auto;max-width:100%;margin:28px 0;padding:22px;background:#0b352d;color:#fff">
+<p style="color:#f1b4d4">GLOBAL AI BRIEF ・ COMPARISON</p>
+<h3 style="color:#fff!important">何を変えればコストが下がるか？</h3>
+<ol style="margin:0;padding:0">
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #8fb7aa"><span style="display:block;color:#f1b4d4">STEP 01</span><strong style="display:block;color:#fff!important">1. 現状のエージェントが送る</strong><span style="display:block;color:#dce9e4">　　・ページテキスト</span><span style="display:block;color:#dce9e4">　　・スクリーンショット</span><span style="display:block;color:#dce9e4">　　・会話履歴（全体）</span></li>
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #8fb7aa"><span style="display:block;color:#f1b4d4">STEP 02</span><strong style="display:block;color:#fff!important">2. 最適化の施策</strong><span style="display:block;color:#dce9e4">　　・履歴バジェットを拡大</span><span style="display:block;color:#dce9e4">　　・固定指示と履歴をキャッシュ</span><span style="display:block;color:#dce9e4">　　・スクショをまとめて保持／整理</span></li>
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #8fb7aa"><span style="display:block;color:#f1b4d4">STEP 03</span><strong style="display:block;color:#fff!important">3. 効果（同社によると）</strong><span style="display:block;color:#dce9e4">　　・入力トークン削減</span><span style="display:block;color:#dce9e4">　　・$0.47／ラン（平均）</span><span style="display:block;color:#dce9e4">　　・処理時間約4分／ラン</span></li>
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #ee5aa7"><span style="display:block;color:#f1b4d4">STEP 04</span><strong style="display:block;color:#fff!important">4. 日本企業の検証ポイント</strong><span style="display:block;color:#dce9e4">　　・限定実験（複数モデル×設定）</span><span style="display:block;color:#dce9e4">　　・完了率と正答の確認</span><span style="display:block;color:#dce9e4">　　・運用のモニタリング体制</span></li>
+</ol>
+</section>
+<p><img src="/img/9fe453edd57222f9.jpg" alt="Asana、ブラウザエージェントの推定モデル費用を76倍改善：GPT‑6 Astra/Codexで探った履歴最適化 の図"></p><h2 style="overflow-wrap:anywhere">一次情報の概要（何が発表されたか）</h2>
+<p>今回の一次情報はOpenAIが掲載した記事『Asana cuts model costs 76x in browser tests with GPT‑6.1 Sol』の要約と、Asanaの公表内容に基づく編集部の分析です。出典URLは記事末尾に記載します。</p>
+<p>同社によると、Asanaは自社のブラウザ型エージェント（StackAI上のエージェント）について144ランの評価を行い、複数のモデルとワークフローを比較しました。</p>
+<p>同社の報告では、最適化後の平均推定モデルコストは<strong>$0.47／ラン</strong>で、旧来構成に比べて76倍のコスト改善、実行時間は約5倍の高速化（平均<strong>約4分／ラン</strong>）を得たとしています（同社によると）。</p>
+<h2 style="overflow-wrap:anywhere">何をテストしたか（実験の構成）</h2>
+<p>Asanaの実験は次の要素を組み合わせて行われました：履歴（history）予算の違い、キャッシュ方針、スクリーンショットの扱い、複数モデルの比較。これらを組み合わせた<strong>144構成のラン</strong>で評価したと同社は説明しています。</p>
+<p>同社によると、主要な改善点は固定指示とツール定義のキャッシュ化とブラウジング履歴のキャッシュ対象拡張、およびスクリーンショットの蓄積とトリミングポリシーの見直しでした。</p>
+<p>具体的には、履歴バジェットを拡大し、スクリーンショットを「一度にまとめて削る」設計に変えたことで再送信する入力の量を劇的に減らしたと同社は説明しています。</p>
+<h2 style="overflow-wrap:anywhere">数値と効果の詳細（一次情報に基づく固有事実）</h2>
+<p>一次情報の主要数値は次の通りです（同社によると）：</p>
+<p>&#8211; コスト削減：最適化ワークフローで76xのコスト改善が報告されている。</p>
+<p>&#8211; 平均コスト：最適化後の平均推定モデルコストは$0.47／ラン（同社によると）。</p>
+<p>&#8211; 実行時間：最適化ワークフローの平均実行時間は約4分／ランで、旧来の一部構成に比べ約5倍の高速化が示されています（同社によると）。</p>
+<p>&#8211; 比較例：旧来の一部ベースライン（Model B）での平均推定コストは上限があり、ある比較では<strong>$36.21→$1.24</strong>と段階的に改善し、さらにGPT‑6.1 Solの最適化で$0.47へ至ったと報告されています（同社によると）。</p>
+<h2 style="overflow-wrap:anywhere">仕組み（最適化の技術的ポイント）</h2>
+<p>Asanaが効果を得た技術的なポイントは主に三点です。</p>
+<p>1) <strong>履歴（history）キャッシュの拡大</strong>：ブラウザエージェントが収集するページテキストやスクリーンショットの“履歴”を部分的にキャッシュし、毎回のリクエストで再送するデータを削減しました。</p>
+<p>2) プレフィックスの階層キャッシュ：固定指示とツール定義だけでなく、増え続けるブラウジング履歴もキャッシュ対象へ広げ、同じ履歴を毎回未キャッシュ料金で再送する状態を改めています。</p>
+<p>3) スクリーンショットの蓄積ポリシー変更：実験ではスクリーンショットを<strong>最大20枚まで蓄積してから最新1枚を残す</strong>方針が最良で、過去の履歴を長く変えずにキャッシュを効かせられたと説明されています。</p>
+<h2 style="overflow-wrap:anywhere">実務判断：日本企業が踏むべき検証順序</h2>
+<p>Asanaの手法を社内で検証する際の順序を整理します。編集部は次の5段階を推奨します。</p>
+<p>&#8211; STEP 01：対象ワークフローの絞り込み。UI操作を伴うエージェントで「繰り返し発生し、同じプレフィックスが使える」業務を選びます（例：テンプレート入力、定型レポート作成）。</p>
+<p>&#8211; STEP 02：計測指標の定義。評価は単に成功率ではなく、平均推定モデル費用／ラン、平均処理時間、タスク完了率、回答の正しさを分けて計測します。</p>
+<p>&#8211; STEP 03：限定実験（複数条件を反復比較）。複数モデルとキャッシュ方針を組み合わせ、十分な反復回数で費用・時間・完了率への寄与を分けて確認します。Asanaの公開事例は144ランで比較していますが、自社の回数は業務のばらつきに合わせて決めます。</p>
+<p>&#8211; STEP 04：閾値の決定と運用ルール化。タスク完了率と回答の正しさが許容水準にあることを確認したら、キャッシュTTL、最大履歴長、スクリーンショット数など運用パラメータを社内ルールとして固定します。</p>
+<p>&#8211; STEP 05：本番化とモニタリング。導入後はキャッシュヒット率や未完了・不正答の推移を週次で監視し、運用閾値を継続改善します。</p>
+<p>この順序の根拠は、Asanaが示す「キャッシュ設計と履歴管理がコストに直結する」点にあります。評価は必ず実環境に近い入力分布で行ってください。</p>
+<h2 style="overflow-wrap:anywhere">比較表：採用可否・導入条件・確認項目</h2>
+<table>
+<thead>
+<tr>
+<th>判定軸</th>
+<th>Asanaの最適化で示された条件（同社によると）</th>
+<th>日本企業が確認すべき具体項目</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>コスト効率</td>
+<td>$0.47／ラン（最適化後／同社によると）</td>
+<td>実行頻度でのTCO試算、キャッシュヒット率の見積もり</td>
+</tr>
+<tr>
+<td>再現性</td>
+<td>144ランの系統的実験で比較（同社によると）</td>
+<td>自社データで同規模の回数を回せるか、安定した評価環境の用意</td>
+</tr>
+<tr>
+<td>完了・正答（品質）</td>
+<td>小さい履歴予算では18件中3件が回答。大きい履歴予算では18件すべてが回答し、全件正答（同社によると）</td>
+<td>未完了・不正答時の再試行条件、人のレビュー工数、業務への影響</td>
+</tr>
+<tr>
+<td>運用負荷</td>
+<td>キャッシュ管理・履歴設計の運用が必要</td>
+<td>TTL運用、モニタリングダッシュボード、ロール（SRE/PO）の責任分界</td>
+</tr>
+</tbody>
+</table>
+<h2 style="overflow-wrap:anywhere">適用しない条件・未検証の範囲</h2>
+<p>Asanaの一次情報が公開しているのは実験結果と設計のスナップショットで、次の点は未検証領域です。</p>
+<p>&#8211; すべての業務で同様の利益が出る保証はない：UIの複雑さ、入力の多様性、外部APIの変動があるワークロードでは改善幅が小さくなる可能性があります。</p>
+<p>&#8211; 公開実験と実業務の差：公開実験は、デモ用の書籍カタログから32冊分の6項目を集める同一タスクです。実際の顧客業務での品質や人の確認工数は、この結果だけでは判断できません。</p>
+<p>&#8211; モデル・インフラ依存：AsanaはGPT系とCodexを用いた事例を示していますが、同等の改善を別ベンダーのモデルで実現できるかは未確認です。</p>
+<h2 style="overflow-wrap:anywhere">編集部の判断（導入推奨の条件）</h2>
+<p>編集部の結論を三点にまとめます。</p>
+<p>1. <mark><strong>限定対象での短期実験を先に行うことが現実的</strong></mark>です。効果は業務特性に依存するため、まずは再現実験で実行コストと品質を確認してください。</p>
+<p>2. <mark><strong>AIは履歴の保持と読み取りを効率化する役割に限定し、重要な判定は固定ルールへ移す</strong></mark>運用が望ましいです。Asanaの事例でも「履歴と読み取りの改善」が主因であり、判定ルールはプログラム側に置いています（同社によると）。</p>
+<p>3. <mark><strong>完了率と正答を維持できるかが導入の分岐点</strong></mark>であり、未完了や不正答が担当者の確認工数を増やす場合は本番化を再考してください。</p>
+<h2 style="overflow-wrap:anywhere">実務で使うためのチェックリスト</h2>
+<p>導入前チェックリスト（短くまとめたもの）：</p>
+<ul>
+<li>対象業務の明確化（UI操作と定型性の有無）</li>
+<li>評価指標の定義（平均推定モデル費用、処理時間、タスク完了率、回答の正しさ）</li>
+<li>評価回数の確保（実験は複数モデル×複数設定で最低数十〜百回）</li>
+<li>キャッシュと履歴の運用設計（TTL、最大履歴長、スクリーンショット数）</li>
+<li>モニタリングとロール定義（SRE・PO・担当者の役割）</li>
+</ul>
+<h2 style="overflow-wrap:anywhere">よくある質問（FAQ）</h2>
+<p>Q1: Asanaの数値は自社にそのまま当てはまりますか？</p>
+<p>A1: いいえ。同社によると改善は実験条件とワークフロー設計に依存します。自社データでの限定実験が必要です。</p>
+<p>Q2: キャッシュはどの程度の効果がありますか？</p>
+<p>A2: Asanaはキャッシュと履歴管理の改善が大きな要因だとしています。効果はキャッシュヒット率に比例するため、事前にヒット率試算を行ってください（同社によると）。</p>
+<p>Q3: 未完了や不正答が増えたらどうするべきですか？</p>
+<p>A3: 履歴予算、キャッシュ、スクリーンショット方針を一度に変えず、条件ごとの完了率と正答を再測定します。本番では再試行条件と人が確認する経路を残してください。</p>
+<h2 style="overflow-wrap:anywhere">出典・検証範囲</h2>
+<p>一次情報：OpenAI News “Asana cuts model costs 76x in browser tests with GPT‑6.1 Sol” （公開日：2026‑10‑09、編集部確認日：2026‑10‑11）。本記事は同社の公表に基づき、同社による数値と設計説明を引用して整理・分析しています。</p>
+<p>検証範囲：同社の公開記事に記載された実験設計、数値、手法の説明（公開一次情報）。</p>
+<p>未検証範囲：第三者環境での再現性、実業務での品質、総TCO、人の確認工数（編集部での実測は未実施）。</p>
+<p>一次情報URL：<a href="https://openai.com/index/asana-browser-agent" rel="noopener noreferrer">https://openai.com/index/asana-browser-agent</a></p>
+</article><p><a href="/">← Miraigent AI ニュース のトップへ</a></p></main><footer class="site">© 2026 Miraigent AI ニュース</footer></body></html>

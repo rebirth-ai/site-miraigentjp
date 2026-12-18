@@ -1,0 +1,117 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIエージェントの本番監視は二層で考える：AWSが示した品質評価と障害調査の分担 | Miraigent AI ニュース</title><meta name="description" content="呼び出しが成功していても、利用者の目的を達成できているとは限りません。AWSの4エージェント構成から、品質・基盤・安全制御を分けて運用する判断材料を整理します。"><link rel="canonical" href="https://miraigent.jp/aws-agent-production-monitoring-two-layers/">
+<meta property="og:type" content="article"><meta property="og:title" content="AIエージェントの本番監視は二層で考える：AWSが示した品質評価と障害調査の分担 | Miraigent AI ニュース"><meta property="og:url" content="https://miraigent.jp/aws-agent-production-monitoring-two-layers/"><meta property="og:site_name" content="Miraigent AI ニュース">
+<style>:root{--fg:#1b1f24;--bg:#fff;--link:#0b57d0;--hd:#0f172a;--hdfg:#fff;--nt:#eef2ff;--ac:#0b57d0;--h2bg:#f3f6fb;--bd:#e2e8f0;--card:#fff}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.85;color:var(--fg);background:var(--bg)}
+a{color:var(--link)}header.site{background:var(--hd);color:var(--hdfg);padding:14px 16px}header.site a{color:var(--hdfg);text-decoration:none;font-weight:700;font-size:1.2rem}
+header.site p{margin:2px 0 0;font-size:.8rem;opacity:.8}.notice{background:var(--nt);color:var(--fg);font-size:.8rem;padding:8px 16px;text-align:center}
+main{max-width:820px;margin:0 auto;padding:20px 16px 40px}article img{max-width:100%;height:auto}article iframe{max-width:100%}
+h1{font-size:1.6rem;line-height:1.4;margin:.2em 0 .3em}.date{font-size:.85rem;opacity:.7;margin-bottom:1.2em}
+article h2{border-left:5px solid var(--ac);padding:.3em .6em;background:var(--h2bg);font-size:1.3rem;margin-top:2em}
+article table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}article td,article th{border:1px solid var(--bd);padding:6px}
+.cards{list-style:none;padding:0;margin:0;display:grid;gap:14px}.cards li{border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--card)}
+.cards a{display:flex;gap:12px;text-decoration:none;color:inherit;padding:10px}.cards img{width:120px;height:80px;object-fit:cover;flex:none;border-radius:4px}
+.cards .t{font-weight:700;line-height:1.5}.cards .d{font-size:.8rem;opacity:.7}.pager{display:flex;justify-content:space-between;margin-top:24px}
+footer.site{border-top:1px solid var(--bd);padding:20px 16px;text-align:center;font-size:.8rem;opacity:.8}</style></head><body>
+<header class="site"><a href="/">Miraigent AI ニュース</a><p>海外の AI ニュースを、日本の仕事目線で読み解く</p></header><div class="notice">現在サイトを復旧中のため、一部の画像やページを表示できない場合があります。</div>
+<main><article><h1>AIエージェントの本番監視は二層で考える：AWSが示した品質評価と障害調査の分担</h1><div class="date">2026-09-14</div><p class="answer"><strong>先に結論</strong><br /><mark><strong>監視は品質と基盤を分けて設計します。</strong></mark>AIエージェントを本番業務へ組み込むなら、呼び出しが成功したかだけでなく、利用者の目的を達成できたかを別の指標で確かめる必要があります。AWSの公式記事が示すのは、Amazon Bedrock AgentCore Evaluationsでエージェントの応答品質を継続評価し、AWS DevOps Agentで権限やサービス間の障害を調査する二層構成です。これは、そのまま導入すれば安全になるという話ではありません。自社の業務で何を成功と呼ぶか、どの失敗を即時に止めるか、どのログを人が確認するかを先に決めるための設計材料です。</p>
+<section class="gab-diagram" role="group" aria-label="品質評価、基盤障害調査、応答前の安全制御を分けるAIエージェント監視の比較図" style="box-sizing:border-box;width:100%;max-width:760px;margin:28px auto;padding:20px;background:#0b352d;border-radius:18px">
+<p style="margin:0 0 8px;color:#f4bd72!important;font-size:14px;font-weight:800;letter-spacing:.08em">GLOBAL AI BRIEF ・ COMPARISON</p>
+<h3 style="margin:0 0 20px;color:#fff!important;font-family:'Noto Serif JP','Yu Mincho','Hiragino Mincho ProN',serif;font-size:24px;line-height:1.45">何を監視するか？</h3>
+<ol style="display:flex;flex-wrap:wrap;gap:14px;margin:0;padding:0">
+<li style="list-style:none;min-width:0;flex:1 1 280px;border:2px solid #d7ded9;border-radius:14px;background:#fffaf2;padding:20px 18px;color:#173a32!important"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;margin-bottom:10px;border-radius:999px;background:#173a32;color:#fff!important;font-size:15px;font-weight:800">1</span><strong style="display:block;color:#173a32!important;font-family:'Noto Serif JP','Yu Mincho','Hiragino Mincho ProN',serif;font-size:24px;line-height:1.45">AgentCore Evaluations</strong><span style="display:block;margin-top:8px;color:#314f47!important;font-size:24px;font-weight:600;line-height:1.65">品質を継続評価</span></li>
+<li style="list-style:none;min-width:0;flex:1 1 280px;border:2px solid #d7ded9;border-radius:14px;background:#fffaf2;padding:20px 18px;color:#173a32!important"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;margin-bottom:10px;border-radius:999px;background:#173a32;color:#fff!important;font-size:15px;font-weight:800">2</span><strong style="display:block;color:#173a32!important;font-family:'Noto Serif JP','Yu Mincho','Hiragino Mincho ProN',serif;font-size:24px;line-height:1.45">AWS DevOps Agent</strong><span style="display:block;margin-top:8px;color:#314f47!important;font-size:24px;font-weight:600;line-height:1.65">基盤障害を調査</span></li>
+<li style="list-style:none;min-width:0;flex:1 1 280px;border:2px solid #d7ded9;border-radius:14px;background:#fffaf2;padding:20px 18px;color:#173a32!important"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;margin-bottom:10px;border-radius:999px;background:#173a32;color:#fff!important;font-size:15px;font-weight:800">3</span><strong style="display:block;color:#173a32!important;font-family:'Noto Serif JP','Yu Mincho','Hiragino Mincho ProN',serif;font-size:24px;line-height:1.45">Amazon Bedrock</strong><span style="display:block;margin-top:8px;color:#314f47!important;font-size:24px;font-weight:600;line-height:1.65">Guardrailsで事前制御</span></li>
+<li style="list-style:none;min-width:0;flex:1 1 280px;border:2px solid #d75f2a;border-radius:14px;background:#fffaf2;padding:20px 18px;color:#173a32!important"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;margin-bottom:10px;border-radius:999px;background:#d75f2a;color:#fff!important;font-size:15px;font-weight:800">4</span><strong style="display:block;color:#173a32!important;font-family:'Noto Serif JP','Yu Mincho','Hiragino Mincho ProN',serif;font-size:24px;line-height:1.45">導入判断</strong><span style="display:block;margin-top:8px;color:#314f47!important;font-size:24px;font-weight:600;line-height:1.65">成功条件へ戻す</span></li>
+</ol>
+</section>
+<p><img src="/img/590a0b644b00dc0c.jpg" alt="AIエージェントの本番監視は二層で考える：AWSが示した品質評価と障害調査の分担 の図"></p><h2>本番エージェントの「成功」を二つに分ける</h2>
+<p>AIエージェントの監視で最初に分けるべきなのは、システムが動作したかと、仕事が成立したかです。AWSの説明では、Amazon CloudWatchのメトリクスはシステムが正しく実行されたかを示せても、エージェントが利用者の目的達成に役立ったかまでは示しません。</p>
+<p>たとえば、エージェントが基盤モデルを呼び出し、すべてのツールをエラーなく実行し、何らかの返答を返しても、質問の意図を取り違えることがあります。外形上は成功に見える処理が、業務上は失敗している状態です。</p>
+<p>反対に、基盤側の問題は明白な500エラーにならないことがあります。記事では、実行ロールのIAM権限が不足していても、空の応答として現れる例が示されています。つまり、エラー率が低いことだけを見て導入判断をするのは危険です。</p>
+<p><mark><strong>成功した呼び出しでも、目的達成とは限りません。</strong></mark>品質と基盤を別々に観測すれば、同じ「返答がおかしい」という現象を、プロンプトやツール選択の問題と、権限・スロットリングなどの問題に切り分けやすくなります。</p>
+<h2>なぜ従来の監視だけでは見逃すのか</h2>
+<p>単一の固定ワークフローなら、あらかじめ決めた実行経路へメトリクスを置けます。しかし、複数エージェントが状況に応じて次の担当へ引き渡す構成では、毎回同じ呼び出しグラフになるとは限りません。</p>
+<p>AWSの記事が扱うSwarmパターンでは、Supervisor Agentが入口となり、その後は各専門エージェントが見つけた内容に応じて別のエージェントへ処理を渡します。固定された中央ルーターを毎回通る方式ではないため、失敗箇所も実行ごとに変わり得ます。</p>
+<p>記事の例では、プロンプトの範囲が不十分なSupervisor Agentが、インフラの指標を悪化させないまま、リクエストの20％を意図しない専門エージェントへ送るケースが示されています。監視対象が基盤メトリクスだけなら、この挙動のずれは見えません。</p>
+<p>さらに、予約処理が3回の呼び出しの先で止まっていても、ログ上はツール実行が成功している可能性があります。日本企業が自社の業務へ置き換える場合も、受付、顧客情報参照、承認、記録といった段階をまたぐ処理では、最終結果まで追える設計が必要です。</p>
+<h2>AWSが示した4エージェントの実証構成</h2>
+<p>今回の公式記事では、航空予約を題材にした本番システムを構築し、<strong>4つの専門エージェント</strong>をSwarmパターンで組み合わせています。対象は、複数都市の予約、会員特典の適用、会社の出張規定への適合を一つの会話で処理するシナリオです。</p>
+<p>Supervisor Agentは依頼を受けてサブタスクを計画し、Flight Agentは経路を検索します。User Agentは会員資格や証明書、プロフィールを取得し、Reservation Agentは予約の作成・変更・取消を、確定前の検証とともに担当します。</p>
+<p>この処理には、並列検索、別データソースからの情報取得、順序依存、厳密な正しさが含まれます。たとえば、同行者用証明書はフライトと運賃クラスが決まる前には適用できず、会社規定に反する予約は費用面の問題につながります。</p>
+<p>ここで重要なのは、複数エージェントを採用したこと自体ではありません。動的な引き渡しによって処理の柔軟性が増すほど、最終目的、途中の判断、引き渡し先を記録しなければ、原因調査の対象が広がるという点です。</p>
+<h2>品質を測るAgentCore Evaluations</h2>
+<p>Amazon Bedrock AgentCoreは、記事内でエージェントを大規模に構築・接続・最適化するプラットフォームとして説明されています。その中のAgentCore Evaluationsは、会話やツール利用をもとに、エージェントが役に立ったか、正しかったか、目的を達成したかを評価する層です。</p>
+<p>同社によると、AgentCore Evaluationsには<strong>16種類の組み込み評価器</strong>があります。13種類はLLM-as-a-Judge（大規模言語モデルによる判定）で、3種類はツール軌跡の一致を判定する決定論的な評価器です。評価器の種類数は、導入前に自社の品質定義を分解する際の参考になります。</p>
+<p>記事の航空予約システムでは、Helpfulness、Correctness、Goal Success Rateの三つをオンライン評価に選んでいます。役立ち度は正しいだけでなく利用者を前へ進めたか、正確性は事実や計算を誤っていないか、目標成功率は会話全体で予約などの目的を完了できたかを見る考え方です。</p>
+<p>オンライン評価は、設定した割合の本番リクエストをバックグラウンドでサンプリングし、非同期で採点する仕組みとして説明されています。記事ではサンプリング範囲を0.01％から100％までとし、ユーザー向けの応答遅延を増やさずに評価を走らせる設計が示されています。</p>
+<p>スコアが下がった場合は、低スコアのセッションを横断して失敗パターンを探し、誤ったツール選択や不十分な文脈などを特定し、プロンプトやオーケストレーションの改善案につなげます。数値を見るだけでなく、なぜその判定になったかの理由を読めることが、改善工程への接続点です。</p>
+<h2>基盤を追うAWS DevOps Agent</h2>
+<p>品質評価だけでは、IAM（AWS Identity and Access Management）の権限不足やサービスのスロットリングといった基盤障害の原因までは特定できません。そこで記事は、AWS DevOps Agentをインフラの自律調査を担う層として紹介しています。</p>
+<p>AWS DevOps Agentは、異常時にAmazon CloudWatchのログ、メトリクス、エラーのパターンを調べ、影響を受けたリソースのトポロジーを組み立て、IAM、Amazon Bedrock、エージェントランタイムをまたいで失敗経路を関連付けると説明されています。</p>
+<p>記事内の実演では、署名付きWebhookからインシデントを送ると、AWS DevOps Agentが関係するログを探し、呼び出し連鎖のエラーを調べます。そして、実行ロールに<strong>bedrock:InvokeModel権限がない</strong>ことを原因として特定し、利用者の依頼からAgentCoreランタイム、Amazon Bedrock APIの拒否、エージェント失敗までの経路を追います。</p>
+<p>推奨対応として記事が挙げるのは、必要なAmazon Bedrock権限を対象の実行ロールへ追加し、利用する基盤モデルのリソースへ権限を絞ることです。これはAWSの公式記事内の事例における提案であり、自社の権限設計へそのまま適用できると断定するものではありません。</p>
+<p>記事では、深いシステム構成の知識を持つ前提でも、手作業でログやIAMポリシー、複数サービスのメトリクスを突き合わせると<strong>30〜60分</strong>かかる可能性があると説明しています。所要時間は環境や障害の種類に左右されるため、導入効果の保証ではなく、調査負荷を見積もるときの公式説明として扱います。</p>
+<h2>サンプリング評価と即時防御を分ける</h2>
+<p>本番品質の評価には、オンライン評価のように一定割合を継続的に採点する方法があります。一方で、サンプリングされた結果が返る前に、問題のある応答が利用者へ届く可能性は残ります。評価は原因を学ぶ仕組みであって、すべての応答をその場で止める仕組みとは限りません。</p>
+<p>そのため、記事はAmazon Bedrock Guardrailsを補完的なインライン層として示しています。Guardrailsはすべての応答が返る前に動作し、コンテンツフィルタリング、拒否トピック、文脈に基づくグラウンディング確認、個人情報のマスキングなどを担う機能として説明されています。</p>
+<p><mark><strong>サンプリング評価だけで公開を自動化しません。</strong></mark>品質の傾向を見つける評価、全応答を対象にする安全制御、基盤障害を調べる調査は、目的も発動タイミングも違います。三つを一つの合格率へまとめると、どの層が失敗したのか分からなくなります。</p>
+<p>また、特定の利用者の苦情や境界事例を調べるときは、オンデマンド評価を使う考え方も記されています。オンライン評価で採点されなかったセッションを対象に、必要な評価器を選んで確認する流れです。</p>
+<h2>比較で見る三つの監視レイヤー</h2>
+<p>記事の情報を日本企業の導入判断へ置き換えると、少なくとも三つのレイヤーを別表で管理するのが理解しやすくなります。ここでの比較は製品の優劣ではなく、何を検知し、いつ反応し、どの判断へ戻すかを整理するためのものです。</p>
+<table>
+<thead>
+<tr>
+<th>レイヤー</th>
+<th>主な問い</th>
+<th>記事で示された役割</th>
+<th>導入時の確認点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AgentCore Evaluations</td>
+<td>仕事の品質は保てたか</td>
+<td>役立ち度・正確性・目標達成を継続評価</td>
+<td>自社の成功条件と評価基準を定義する</td>
+</tr>
+<tr>
+<td>AWS DevOps Agent</td>
+<td>基盤は支えられたか</td>
+<td>ログ・メトリクス・権限・呼び出し経路を調査</td>
+<td>対象ログ、Webhook、権限範囲を決める</td>
+</tr>
+<tr>
+<td>Amazon Bedrock Guardrails</td>
+<td>返す前に止めるべきか</td>
+<td>有害内容、拒否トピック、未接地情報、PIIを制御</td>
+<td>即時停止条件と誤検知時の人手確認を決める</td>
+</tr>
+</tbody>
+</table>
+<p>この表から分かるのは、同じ「監視」という言葉でも、品質、原因調査、安全制御では測定対象が違うことです。導入プロジェクトでは、担当部署と対応時間もレイヤーごとに分けておくと、スコア低下を誰が見るのかが曖昧になりにくいでしょう。</p>
+<p>比較表の役割は、三つのサービスを同時に導入することを促すことではありません。小さな業務から始める場合でも、品質の確認、基盤のログ、危険な出力の扱いを別の欄に置くことで、見逃しの種類を増やさずに設計できます。</p>
+<h2>日本企業が導入前に決める監視境界</h2>
+<p>日本企業がこの構成を参考にするなら、最初に業務上の成功条件を一文にします。問い合わせ対応なら、返信を生成したことではなく、必要な情報を揃え、送信可否を判断し、記録を残せたことを成功条件にする、といった具合です。</p>
+<p>次に、品質評価へ渡す単位を決めます。単発の返答だけを見るのか、複数ターンの会話全体を見るのか、ツールの選択と引き渡し順まで含めるのかで、必要なログと評価器は変わります。記事のGoal Success Rateが会話全体を評価する点は、この設計を考える手掛かりになります。</p>
+<p>三つ目は、基盤障害と品質低下を同じ担当者へ丸投げしないことです。品質スコアが落ちたときは、誤ったツール選択、文脈不足、指示への不従順などを調べます。空応答やタイムアウトなら、権限、モデル可用性、サービス間の呼び出しを追います。</p>
+<p>四つ目は、記録の戻り先です。評価結果をダッシュボードに表示して終わりにせず、低スコアのセッションID、関係するツール、発生時刻、修正したプロンプトやルールを、次の検証で比較できる形にします。これは記事が示す分析エンジンの考え方を、自社の改善台帳へ置き換えたものです。</p>
+<p>最後に、公開・送信・予約確定など、取り消しにくい処理の停止条件を決めます。評価スコアが下がったら全停止するのか、特定の業務だけ人へ戻すのか、誤検知の確認者は誰かを、導入前に文書化します。自動化の範囲を広げる前に、保留へ戻れる道を設けることが実務上の境界になります。</p>
+<h2>導入を進める順番と、適用しない条件</h2>
+<p>小規模な試行では、いきなり複数エージェントを本番へ置くのではなく、まず一つの業務で「目的達成」を定義し、入力、ツール、最終結果を記録できるか確認します。その後、代表的な失敗を人が判定し、品質評価の基準へ反映します。</p>
+<p>基盤側では、空応答、認証失敗、権限拒否、タイムアウトを同じエラーとして扱わないことが重要です。記事の事例は、空の出力がIAM権限不足から生じたケースを示しているため、画面に表示された現象だけで原因を決めず、呼び出しの深さまで戻れるログを準備します。</p>
+<p>ただし、記事は航空予約システムを使ったAWSの実証であり、日本企業の問い合わせ、営業、経理、人事の業務で同じ評価精度や調査時間が得られることまでは検証していません。業務の正解、個人情報の扱い、社内承認の条件は各社で異なります。</p>
+<p>また、オンライン評価がユーザー向けの遅延を増やさないという説明は、記事内の構成に関するものです。自社のログ量、評価頻度、モデル選択、契約条件、リージョンによる差を確認せずに、費用や性能を見積もることはできません。</p>
+<p>複数エージェントの協調自体が不要な業務にも、この構成を持ち込む必要はありません。処理が固定的で、結果を人が確認しやすい業務なら、単一エージェントや決められたワークフローの方が、原因と責任の境界を保ちやすい可能性があります。ここはAWS記事の推奨ではなく、Miraigent編集部の導入判断です。</p>
+<h2>FAQ：AIエージェント監視を始める前の質問</h2>
+<p>ここでは、記事の事実を日本企業の導入前確認へ置き換えたときに出やすい質問へ答えます。製品の契約条件や自社での効果を確定するものではなく、要件整理の入口です。</p>
+<p><strong>Q. CloudWatchのエラー率が低ければ十分ですか。</strong><br />A. 十分とはいえません。記事では、ツール呼び出しが成功していても利用者の目的を誤解する品質問題や、権限不足が空応答として現れる問題が説明されています。基盤の実行状態と業務の達成状態を別々に確認してください。</p>
+<p><strong>Q. 最初から16種類の評価器を使うべきですか。</strong><br />A. 記事は16種類の組み込み評価器を紹介していますが、航空予約システムではHelpfulness、Correctness、Goal Success Rateの三つを選んでいます。自社の成功条件に関係する少数の指標から始め、スコアを見て追加する方が、判断の対象を保ちやすいでしょう。</p>
+<p><strong>Q. オンライン評価があればGuardrailsは不要ですか。</strong><br />A. 役割が違います。オンライン評価はサンプリングしたセッションを非同期に採点するため、採点前に応答が届く可能性があります。記事はGuardrailsを、返答前に安全上の制御を行う補完層として説明しています。</p>
+<p><strong>Q. AWS DevOps Agentが原因を自動で確定しますか。</strong><br />A. そのように断定できません。記事内では、署名付きWebhookから調査を起動し、権限不足を原因として特定した実演が紹介されています。しかし、自社の障害を無条件に正しく判定すること、推奨された変更を人の確認なしに適用できることまでは、このsnapshotから確認できません。</p>
+<h2>出典・確認日・未検証範囲</h2>
+<p>一次情報：AWS Machine Learning, <a href="https://aws.amazon.com/blogs/machine-learning/monitoring-production-agent-lifecycle-with-aws-devops-agent-and-agentcore-evaluations/">Monitoring production agent lifecycle with AWS DevOps Agent and AgentCore Evaluations</a>（2026年9月11日公開、2026年9月14日確認）。</p>
+<p>出典URL：<a href="https://aws.amazon.com/blogs/machine-learning/monitoring-production-agent-lifecycle-with-aws-devops-agent-and-agentcore-evaluations/">AWS公式記事を開く</a>。本稿は、候補ファイルに保存されたsource_snapshot本文と、同じ候補に記録されたSHA-256を根拠にしています。</p>
+<p>検証範囲は、AWS公式記事が説明する二層監視の考え方、4エージェントの航空予約システム、AgentCore Evaluationsの評価器とオンライン評価、AWS DevOps Agentの調査例、Guardrailsとの役割分担です。記事内の企業説明を第三者の実験結果として扱っていません。</p>
+<p>未検証の範囲は、実環境での再現性、料金、契約、リージョン別の提供条件、評価スコアの精度、サンプリングによる見逃し率、記事内デモの実行結果、日本企業の業務への適合性です。これらを確認できる一次情報や自社テストが追加された場合に、導入判断を更新します。</p>
+<p>確認日現在の編集部判断は、AIエージェントを本番へ広げる前に、品質、基盤、安全制御を別の責任範囲として設計することです。採用するサービスや構成は、業務の成功条件、停止条件、ログの保持方針、権限の最小化を確認してから決めてください。</p>
+</article><p><a href="/">← Miraigent AI ニュース のトップへ</a></p></main><footer class="site">© 2026 Miraigent AI ニュース</footer></body></html>

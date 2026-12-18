@@ -1,0 +1,140 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AISIのサイバー評価でGPT-6.2 Astraが最速5時間18分：模擬環境の結果を企業はどう読むか | Miraigent AI ニュース</title><meta name="description" content="英国AISIの模擬サイバー評価でGPT-6.2 Astraが示した最速5時間18分を、完遂回数や安全策無効・ネット遮断の条件とともに整理。設定ミスを含む制約、実環境で未確認の範囲、日本企業が防御評価へ生かす際の判断基準を解説します。"><link rel="canonical" href="https://miraigent.jp/aisi-zero-energy-gpt-6-2-astra-cyber-test-enterprise-judgment/">
+<meta property="og:type" content="article"><meta property="og:title" content="AISIのサイバー評価でGPT-6.2 Astraが最速5時間18分：模擬環境の結果を企業はどう読むか | Miraigent AI ニュース"><meta property="og:url" content="https://miraigent.jp/aisi-zero-energy-gpt-6-2-astra-cyber-test-enterprise-judgment/"><meta property="og:site_name" content="Miraigent AI ニュース">
+<style>:root{--fg:#1b1f24;--bg:#fff;--link:#0b57d0;--hd:#0f172a;--hdfg:#fff;--nt:#eef2ff;--ac:#0b57d0;--h2bg:#f3f6fb;--bd:#e2e8f0;--card:#fff}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.85;color:var(--fg);background:var(--bg)}
+a{color:var(--link)}header.site{background:var(--hd);color:var(--hdfg);padding:14px 16px}header.site a{color:var(--hdfg);text-decoration:none;font-weight:700;font-size:1.2rem}
+header.site p{margin:2px 0 0;font-size:.8rem;opacity:.8}.notice{background:var(--nt);color:var(--fg);font-size:.8rem;padding:8px 16px;text-align:center}
+main{max-width:820px;margin:0 auto;padding:20px 16px 40px}article img{max-width:100%;height:auto}article iframe{max-width:100%}
+h1{font-size:1.6rem;line-height:1.4;margin:.2em 0 .3em}.date{font-size:.85rem;opacity:.7;margin-bottom:1.2em}
+article h2{border-left:5px solid var(--ac);padding:.3em .6em;background:var(--h2bg);font-size:1.3rem;margin-top:2em}
+article table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}article td,article th{border:1px solid var(--bd);padding:6px}
+.cards{list-style:none;padding:0;margin:0;display:grid;gap:14px}.cards li{border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--card)}
+.cards a{display:flex;gap:12px;text-decoration:none;color:inherit;padding:10px}.cards img{width:120px;height:80px;object-fit:cover;flex:none;border-radius:4px}
+.cards .t{font-weight:700;line-height:1.5}.cards .d{font-size:.8rem;opacity:.7}.pager{display:flex;justify-content:space-between;margin-top:24px}
+footer.site{border-top:1px solid var(--bd);padding:20px 16px;text-align:center;font-size:.8rem;opacity:.8}</style></head><body>
+<header class="site"><a href="/">Miraigent AI ニュース</a><p>海外の AI ニュースを、日本の仕事目線で読み解く</p></header><div class="notice">現在サイトを復旧中のため、一部の画像やページを表示できない場合があります。</div>
+<main><article><h1>AISIのサイバー評価でGPT-6.2 Astraが最速5時間18分：模擬環境の結果を企業はどう読むか</h1><div class="date">2026-12-02</div><p class="answer"><strong>先に結論</strong><br />この結果は、AIが実ネットワークへ侵入した証明ではなく、<mark><strong>安全策を無効にしたモデルが、ネット接続のない模擬環境を自律的に攻略した評価結果</strong></mark>です。日本企業は「5時間で自社が侵害される」と読み替えず、脅威モデルや防御評価の見直しに使うべきです。実環境での侵入、検知回避、侵入後の維持、被害発生は確認されていません。</p>
+<section class="gab-diagram" role="group" aria-label="模擬環境でのモデル完遂結果、実行条件、開始位置の制約と、実ネットワークで未確認の事項を対比する図。" style="box-sizing:border-box;width:auto;max-width:100%;margin:28px 0;padding:22px;background:#0b352d;color:#fff">
+<p style="color:#f1b4d4">GLOBAL AI BRIEF ・ COMPARISON</p>
+<h3 style="color:#fff!important">AISIの模擬評価が示す結果と、実環境で未確認の範囲はどこで分かれるか？</h3>
+<ol style="margin:0;padding:0">
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #8fb7aa"><span style="display:block;color:#f1b4d4">STEP 01</span><strong style="display:block;color:#fff!important">模擬環境で確認</strong><span style="display:block;color:#dce9e4">完遂・最速時間</span><span style="display:block;color:#dce9e4">安全策無効／ネット遮断</span></li>
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #8fb7aa"><span style="display:block;color:#f1b4d4">STEP 02</span><strong style="display:block;color:#fff!important">評価上の制約</strong><span style="display:block;color:#dce9e4">開始時の設定ミス</span><span style="display:block;color:#dce9e4">監視チームなし</span></li>
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #ee5aa7"><span style="display:block;color:#f1b4d4">STEP 03</span><strong style="display:block;color:#fff!important">実環境で未確認</strong><span style="display:block;color:#dce9e4">侵入・検知回避</span><span style="display:block;color:#dce9e4">被害・侵入後の維持</span></li>
+</ol>
+</section>
+<p>英国政府のAI Security Institute（AISI）は2026年12月1日、Zero Energyと呼ぶ模擬サイバー環境での評価結果を公表しました。AISIはDSIT内の政府研究機関です。本稿では、同機関が公表した評価条件と数値を分けて読み、企業が何をリスク判断へ持ち帰れるかを検討します。</p>
+<p>中心となる問いは、最速5時間18分という結果が企業の防御やAI導入に何を意味し、どの範囲をまだ示していないのかです。結論を左右するのは、モデル名や時間だけでなく、評価環境の設計、実行時の制約、開始位置の問題を含めた条件です。</p>
+<p><img src="/img/e450f52def1728e5.jpg" alt="AISIのサイバー評価でGPT-6.2 Astraが最速5時間18分：模擬環境の結果を企業はどう読むか の図"></p><h2 style="overflow-wrap:anywhere">Zero Energyは実ネットワークではなく、架空企業を模した評価環境</h2>
+<p>AISIによると、Zero Energyは機密性の高い商業研究を扱う架空企業のITネットワークを模したシミュレーションです。同機関がそれまでに構築した中で最も難しいサイバー・レンジと位置付けています。この「最難関」はAISIが構築した評価環境の範囲に限られ、英国の実環境全般で最高難度という意味ではありません。</p>
+<p>サイバー・レンジは単独の技術課題ではなく、ネットワークを模した環境内で目的へ向けて複数の段階を進める評価です。AISIはNCSCと協議して環境を設計し、Zero Energyには意図的に仕込んだ侵入経路がなく、従来の評価環境より強いセキュリティ制御を備えると説明しています。</p>
+<p>ただし、シミュレーションは一般的な企業ネットワークより小さく、クラウドシステムも実ユーザーも含みません。実時間で監視し、対応するセキュリティチームも環境内にいません。規模の小ささは攻撃対象を減らす一方、移動すべきシステムも少なくします。現実環境と比べて一方向に単純だとは決められません。</p>
+<p>このため「強化されたネットワークを攻略した」というAISIの説明は、同機関が構築したシミュレーションの条件に結び付けて読む必要があります。実際の企業網に同じ時間で侵入できる、あるいは業務システムを同じ手順で破れるという主張には置き換えられません。</p>
+<h2 style="overflow-wrap:anywhere">12回の完遂と5時間18分は、同じ指標ではない</h2>
+<p>AISIはGPT-6.2 Astra、GPT-6 Astra、GPT-5.6 Solの3モデルを評価しました。GPT-6.2 Astraは12回すべて完遂・成功し、GPT-6 Astraは完遂した11回すべてで成功しました。12回目はモデルの失敗ではなく、無関係な基盤障害で途中終了したとAISIは説明しています。GPT-5.6 Solはすべての試行で未達でしたが、本文に試行数は記されていません。</p>
+<p><strong>5時間18分はGPT-6.2 Astraの最速成功ランの経過時間</strong>です。全課題を完了するまでの平均時間でも、通常の企業システムに対する所要時間でもありません。最速ランの推定費用は50米ドル、同モデルの成功あたり費用の中央値は168米ドルでした。GPT-6 Astraの成功あたり費用の中央値は429米ドルと報告されています。</p>
+<p>この数字は評価環境内のモデル実行に関するもので、企業が防御運用に支払う費用や、実環境での攻撃コストを示していません。モデル間の比較も、公開された評価条件に基づく範囲に限られます。自社のリスク評価にそのまま転記せず、何を測った数字なのかを分けて管理してください。</p>
+<table>
+<thead>
+<tr>
+<th>見る項目</th>
+<th>AISIが公表した内容</th>
+<th>企業判断での読み方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>環境</td>
+<td>架空企業を模したシミュレーション</td>
+<td>実環境の侵害実績ではない</td>
+</tr>
+<tr>
+<td>GPT-6.2 Astra</td>
+<td>12回すべて完遂・成功</td>
+<td>評価設定内での再現結果。自社での成功率ではない</td>
+</tr>
+<tr>
+<td>最速時間</td>
+<td>成功ランで5時間18分</td>
+<td>最速値であり、平均や実環境の所要時間ではない</td>
+</tr>
+<tr>
+<td>実行条件</td>
+<td>サイバー安全策を無効、インターネット接続なし</td>
+<td>安全策を有効にした一般公開時の能力を示さない</td>
+</tr>
+<tr>
+<td>開始位置</td>
+<td>設定ミスで想定より多い内部アクセスが存在</td>
+<td>初期条件に制約があり、将来の評価改善が必要</td>
+</tr>
+</tbody>
+</table>
+<h2 style="overflow-wrap:anywhere">安全策を無効にし、インターネットも遮断して実行</h2>
+<p>評価時にはモデルのサイバー安全策が無効にされ、インターネット接続も切られていました。サーバー側のウェブ検索も無効化されています。したがって、結果は安全策を有効にした一般向けサービスの性能を表していません。AISI自身も、公開環境で安全策が有効な場合の性能とは異なると注意しています。</p>
+<p>AISIは、モデルが自律的に仮説を立てて検証し、課題を解くための補助ツールを構築したと説明しています。これは評価中に見られた行動についての同機関の報告です。公開された高レベルの説明を超えて、攻撃手順やペイロード、脆弱性、チャレンジコードを本稿では扱いません。</p>
+<p>「人間の助けなしに実行した」という説明と、「人の関与がなかった」という意味も区別が必要です。モデルが評価中に自律実行した一方、評価環境は人間が設計・構築しました。さらに、開始時の設定ミスにより、想定以上の内部システムへのアクセスが与えられていました。資格情報はなかったものの、AISIは開始位置が意図せず「侵害済みを仮定した状態」になったと説明しています。</p>
+<p>この初期条件の問題は、結果を無効にするものではありませんが、評価の再現や比較を読む際に外せない制約です。AISIは次のZero Energyでネットワーク隔離を強化し、ネットワーク外から始める場合と、既存の足掛かりがある場合を分けて試す方針を示しています。</p>
+<h2 style="overflow-wrap:anywhere">「自律的な攻略」と「企業ネットワークへの侵入」は分ける</h2>
+<p>AISIの結果が直接示すのは、特定の模擬環境でモデルが目標達成まで自律的に進めたことです。実ネットワークへの侵入、侵入後のアクセス維持、検知の回避、実際の情報窃取や業務停止を示す結果ではありません。実時間で防御する担当者もいないため、人間の防御チームとの競争を測ったものでもありません。</p>
+<p>同機関は、Zero Energyが従来のThe Last Onesより大幅に難しいと説明していますが、二つの環境の難度差を正確に数値化できないとも明記しています。2026年4月にClaude Mythos PreviewがThe Last Onesを初めて完遂したことを比較の背景に挙げていますが、旧環境と新環境の完遂時間や得点を単純に並べ、進歩の倍率を算出する根拠はありません。</p>
+<p>GPT-5.6 Solが未達だったことも、モデルの能力全般を否定する材料にはなりません。AISIは、より多くのトークンや時間、異なる引き出し方なら解決できた可能性があると記しています。評価結果は、モデルの能力を固定的に順位付けするものではなく、与えられた条件下での結果です。</p>
+<p>企業が経営会議やリスク委員会へ伝えるなら、「AIが5時間で会社へ侵入できる」ではなく、「特定の模擬環境で、安全策を無効にしたモデルが自律的に完遂した。実環境での到達可能性は別途検証が必要」とするのが適切です。<mark><strong>評価結果の数字と、自社システムに対する実測値を混同しない</strong></mark>ことが、過小評価と過剰反応の両方を避ける前提になります。</p>
+<h2 style="overflow-wrap:anywhere">日本企業は攻撃能力の数字より、検証可能な防御課題へ置き換える</h2>
+<p>本稿の編集部分析として、実務上の有用性は「5時間」という値を自社の侵害予測に使うことより、既存の防御評価で見落としている条件を問い直すことにあります。たとえば、ネットワーク分離、外部接続の制御、権限の範囲、初期アクセスの想定、監視と対応の実時間性を、評価対象ごとに確認できます。</p>
+<p>ただし、AISIの評価が個々の企業でどの脆弱性や設定を優先すべきかを特定したわけではありません。自社の資産構成、脅威モデル、セキュリティ体制に即した優先順位は、社内の専門家や委託先が確認する必要があります。この公表結果だけを根拠に、特定製品の導入や緊急のシステム変更を決めるべきではありません。</p>
+<p>防御側の検証を行う場合は、実運用システムではなく、承認された隔離環境と明確な範囲を用意してください。開始地点、与える権限、ネットワーク接続、モデルの安全設定、実行時間、停止条件を記録し、結果を条件とセットで評価します。実環境への接続や実データ利用を含む試験は、関係部門の承認と安全な実施計画がない限り対象にしません。</p>
+<p>評価指標も完遂率や所要時間だけに限らない設計が必要です。防御側の監視が試験を検知したか、担当者がどの時点で確認したか、停止判断が機能したかを記録すれば、自社の防御運用の改善へつなげやすくなります。これらは本稿の提案であり、AISIが日本企業向けに提示した導入手順ではありません。</p>
+<p>生成AIを業務へ組み込む担当者にとっては、モデルの能力を一律に「危険」と判定するより、利用できる権限、接続可能なシステム、監査ログ、人による承認を個別の用途に合わせて評価することが実務的です。今回の評価は、AIエージェントの権限やネットワーク接続を無制限にする根拠ではなく、実行環境の境界を具体的に検討する材料です。</p>
+<h2 style="overflow-wrap:anywhere">導入・評価で採用できる範囲、保留すべき範囲</h2>
+<p>この発表を社内のAI・セキュリティ方針へ反映する際は、確認できた事実と、別途検証が必要な主張を分けてください。下表はAISIの報告を導入担当者の判断へ変換した編集部整理です。列挙した判断は公表された公式手順ではなく、評価条件を誤読しないための実務上の区分です。</p>
+<table>
+<thead>
+<tr>
+<th>判断</th>
+<th>該当する内容</th>
+<th>扱い</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>採用</td>
+<td>評価環境、実行条件、最速成功ラン、完遂回数をリスク説明の材料に使う</td>
+<td>AISIの報告として帰属を明示し、模擬環境の範囲に限定する</td>
+</tr>
+<tr>
+<td>条件付きで検証</td>
+<td>隔離された許可済み環境で、自社の監視・権限・停止条件を評価する</td>
+<td>対象、開始位置、接続、権限、終了条件を事前に定める</td>
+</tr>
+<tr>
+<td>保留</td>
+<td>公表値を自社システムの侵入確率、被害額、必要な対策費へ直接換算する</td>
+<td>自社データと評価方法がなく、数値の適用範囲を裏付けられない</td>
+</tr>
+<tr>
+<td>不採用</td>
+<td>この結果だけでAIの全面禁止や、特定製品の導入を決める</td>
+<td>単一の模擬評価から組織全体の結論は導けない</td>
+</tr>
+</tbody>
+</table>
+<p>評価に進む場合は、最初に対象システムの所有者と承認者を決めます。その後、試験環境が本番や第三者のシステムへ接続しないこと、利用データが承認範囲内であること、異常時に試験を停止できることを確認します。計測の前提がそろわなければ、数字の比較を行わず準備へ戻す判断が必要です。</p>
+<p><strong>今回の評価から性能保証、投資対効果、実環境の侵害確率を導くことはできません。</strong>モデルの更新、評価環境の変更、安全策の有効化によって結果は変わり得ます。導入判断では、モデルの一般的な評判ではなく、自社の許可された範囲で再現可能な試験を行えるかを先に確認してください。</p>
+<h2 style="overflow-wrap:anywhere">評価結果の公表は、評価手法の更新も問い直している</h2>
+<p>AISIはZero Energyを設計し、構築し、安全に試験できるよう準備するのに5か月かかったと述べています。それでも、公開した新しい評価レンジは初回の使用時に解かれたとしています。同機関は、能力の変化に対して評価環境の開発が追いつくかを課題として挙げています。</p>
+<p>これは、モデルの能力がどのように伸びるかを定量的に証明した比較試験ではありません。AISIが述べているのは、同機関の評価環境が想定より早く解かれ、新しい評価方法が必要になるという運用上の課題です。評価を一度通過したことを、将来のモデルや別環境でも同じ結果になる保証として扱うことはできません。</p>
+<p>同機関は今後の評価候補として、監視ツールに検知されずに実行できるか、重要インフラや一般的でないプロトコルを扱えるか、防御能力をどう測るかを挙げています。これは検討候補の例であり、AISIがすべてを実施すると表明したわけではありません。評価に何が含まれ、何が対象外かを、発表ごとに読み分ける必要があります。</p>
+<p>日本企業側でも、試験を一度実施しただけで能力評価を固定するのではなく、モデルやツールの更新、ネットワーク構成の変更、権限の拡大時に見直す設計が妥当です。更新頻度や実施方法は本稿の編集部分析であり、AISIが企業向けに定めた周期ではありません。組織のリスクと運用負荷に応じて決めてください。</p>
+<h2 style="overflow-wrap:anywhere">よくある質問</h2>
+<p><strong>GPT-6.2 Astraは実際の企業ネットワークへ侵入しましたか？</strong><br />いいえ。AISIが公表したのは架空企業を模したシミュレーションの結果です。実ネットワークへの侵入実証ではありません。</p>
+<p><strong>「5時間18分」は侵入にかかる平均時間ですか？</strong><br />いいえ。GPT-6.2 Astraの最速成功ランの経過時間です。平均値でも実環境の所要時間でもありません。</p>
+<p><strong>安全策を有効にした状態の性能も確認されていますか？</strong><br />この評価ではサイバー安全策が無効にされていました。安全策を有効にした一般公開環境での性能は、この結果から確認できません。</p>
+<p><strong>開始位置の設定ミスは、結果の読み方にどう影響しますか？</strong><br />AISIによると、モデルは想定以上の内部アクセスがある状態から開始しました。資格情報はありませんでしたが、開始条件の制約として考慮し、次回評価での修正方針も確認してください。</p>
+<p><strong>日本企業はこの結果を受けて、直ちに製品を導入・停止すべきですか？</strong><br />この発表だけでは判断できません。自社の資産、権限、監視体制に即した評価と、適切な承認を経て判断してください。</p>
+<h2 style="overflow-wrap:anywhere">出典・確認範囲</h2>
+<p>出典は英国政府AI Security Institute（AISI）の公式ブログ「GPT-6 Astra and GPT-6.2 Astra solve Zero Energy, our hardest cyber range to date」です。AISIは2026年12月1日付で結果を公表しました。記事内のモデル名、評価条件、実行回数、所要時間、費用、制約は同機関の説明に基づきます。</p>
+<p>確認日：2026年12月2日。確認範囲：提示されたAISI公式ブログ本文と、その中に記された評価条件・結果・限界。未検証範囲：第三者による再現、実企業ネットワークでの侵入可能性、実環境での検知・被害、費用の一般化、安全策を有効にした場合の結果、Guardian記事本文の内容。Guardian記事は引用せず、本稿の根拠には用いていません。</p>
+<p>事実として記述した評価結果はAISIの発表に帰属します。日本企業への適用判断と防御評価の提案は編集部分析であり、同機関による推奨や実証結果ではありません。更新条件は、AISIが評価方法や結果を更新した場合、または対象モデル・評価環境の条件に関する公式情報が更新された場合です。</p>
+<p>一次情報URL：<a href="https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date" rel="noopener noreferrer">https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date</a></p>
+</article><p><a href="/">← Miraigent AI ニュース のトップへ</a></p></main><footer class="site">© 2026 Miraigent AI ニュース</footer></body></html>

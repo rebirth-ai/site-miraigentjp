@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://miraigent.jp/sitemap.xml

@@ -1,0 +1,144 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>長時間のAIエージェント作業を引き継ぐ方法｜次のセッションに残す状態と完了の証拠 | Miraigent AI ニュース</title><meta name="description" content="会話の要約だけでは、実装済みと動作確認済みの違いが残りません。Anthropicのコーディング実験をもとに、次のセッションが再開できる状態票と、利用者の操作をたどる完了条件をまとめました。"><link rel="canonical" href="https://miraigent.jp/long-running-agent-session-handoff-completion-evidence/">
+<meta property="og:type" content="article"><meta property="og:title" content="長時間のAIエージェント作業を引き継ぐ方法｜次のセッションに残す状態と完了の証拠 | Miraigent AI ニュース"><meta property="og:url" content="https://miraigent.jp/long-running-agent-session-handoff-completion-evidence/"><meta property="og:site_name" content="Miraigent AI ニュース">
+<style>:root{--fg:#1b1f24;--bg:#fff;--link:#0b57d0;--hd:#0f172a;--hdfg:#fff;--nt:#eef2ff;--ac:#0b57d0;--h2bg:#f3f6fb;--bd:#e2e8f0;--card:#fff}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.85;color:var(--fg);background:var(--bg)}
+a{color:var(--link)}header.site{background:var(--hd);color:var(--hdfg);padding:14px 16px}header.site a{color:var(--hdfg);text-decoration:none;font-weight:700;font-size:1.2rem}
+header.site p{margin:2px 0 0;font-size:.8rem;opacity:.8}.notice{background:var(--nt);color:var(--fg);font-size:.8rem;padding:8px 16px;text-align:center}
+main{max-width:820px;margin:0 auto;padding:20px 16px 40px}article img{max-width:100%;height:auto}article iframe{max-width:100%}
+h1{font-size:1.6rem;line-height:1.4;margin:.2em 0 .3em}.date{font-size:.85rem;opacity:.7;margin-bottom:1.2em}
+article h2{border-left:5px solid var(--ac);padding:.3em .6em;background:var(--h2bg);font-size:1.3rem;margin-top:2em}
+article table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}article td,article th{border:1px solid var(--bd);padding:6px}
+.cards{list-style:none;padding:0;margin:0;display:grid;gap:14px}.cards li{border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--card)}
+.cards a{display:flex;gap:12px;text-decoration:none;color:inherit;padding:10px}.cards img{width:120px;height:80px;object-fit:cover;flex:none;border-radius:4px}
+.cards .t{font-weight:700;line-height:1.5}.cards .d{font-size:.8rem;opacity:.7}.pager{display:flex;justify-content:space-between;margin-top:24px}
+footer.site{border-top:1px solid var(--bd);padding:20px 16px;text-align:center;font-size:.8rem;opacity:.8}</style></head><body>
+<header class="site"><a href="/">Miraigent AI ニュース</a><p>海外の AI ニュースを、日本の仕事目線で読み解く</p></header><div class="notice">現在サイトを復旧中のため、一部の画像やページを表示できない場合があります。</div>
+<main><article><h1>長時間のAIエージェント作業を引き継ぐ方法｜次のセッションに残す状態と完了の証拠</h1><div class="date">2026-12-01</div><p class="answer"><strong>先に結論</strong>長時間のAIエージェント作業を次のセッションへ渡すには、会話の要約だけでなく、現在の作業状態を示すファイルとGit履歴、未完了項目、次に行う一つの作業を残します。完了判定も「コードを書いた」ではなく、利用者と同じ操作をたどるエンドツーエンドの確認結果で行います。Claudeを開発するAI企業<a href="https://www.anthropic.com/research/effective-harnesses-for-long-running-agents">Anthropic</a>の公式記事は、初回に作業環境と機能一覧を用意し、以後は一つずつ進めて記録する設計を紹介しています。ただし、これは同社のコーディング実験の報告であり、あらゆる業務で効果が確認された方法ではありません。</p>
+<section class="gab-diagram" role="group" aria-label="次のセッションで作業場所と記録を確認し、一つの未完了機能を選び、既存の基本動作を確認してから変更し、最後にE2E操作と結果を記録する。公式説明を基にした編集上の整理。" style="box-sizing:border-box;width:auto;max-width:100%;margin:28px 0;padding:22px;background:#0b352d;color:#fff">
+<p style="color:#f1b4d4">GLOBAL AI BRIEF ・ PROCESS</p>
+<h3 style="color:#fff!important">次の担当は、何を確認してから一つの機能に着手するか？</h3>
+<ol style="margin:0;padding:0">
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #8fb7aa"><span style="display:block;color:#f1b4d4">STEP 01</span><strong style="display:block;color:#fff!important">起動・状態確認</strong><span style="display:block;color:#dce9e4">作業場所・進捗</span><span style="display:block;color:#dce9e4">Git履歴</span></li>
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #8fb7aa"><span style="display:block;color:#f1b4d4">STEP 02</span><strong style="display:block;color:#fff!important">一つ選ぶ</strong><span style="display:block;color:#dce9e4">未完了の機能</span><span style="display:block;color:#dce9e4">合格条件</span></li>
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #8fb7aa"><span style="display:block;color:#f1b4d4">STEP 03</span><strong style="display:block;color:#fff!important">変更前に試す</strong><span style="display:block;color:#dce9e4">既存の基本動作</span></li>
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #8fb7aa"><span style="display:block;color:#f1b4d4">STEP 04</span><strong style="display:block;color:#fff!important">小さく変更</strong><span style="display:block;color:#dce9e4">一つの機能に</span><span style="display:block;color:#dce9e4">範囲を絞る</span></li>
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #ee5aa7"><span style="display:block;color:#f1b4d4">STEP 05</span><strong style="display:block;color:#fff!important">操作で確認</strong><span style="display:block;color:#dce9e4">結果と未確認点</span><span style="display:block;color:#dce9e4">次の作業を残す</span></li>
+</ol>
+</section>
+<p>AIへ大きな依頼を一度に渡し、コンテキストが尽きた後に別のセッションで続きを頼むと、前任者が何をしたのか、どこまで動作を確かめたのかを再調査することになります。問題は記憶を短く要約できるかだけではありません。次の担当が作業場所を立ち上げ、現在の変更を把握し、残りの条件を一つずつ確かめられるかが重要です。</p>
+<p>この記事では、Anthropicがエージェントを構築・実行するためのSDKである<a href="https://www.anthropic.com/research/effective-harnesses-for-long-running-agents">Claude Agent SDK</a>を使った長時間のコーディング作業について公開した説明をもとに、セッションをまたいで残す情報と、完了を判断する証拠を整理します。後半の引き継ぎ票と状態ラベルは、同社の仕様そのものではなく、記事の内容を業務で使うための編集部提案です。</p>
+<p><img src="/img/63238c20fc6cfcf8.jpg" alt="長時間のAIエージェント作業を引き継ぐ方法｜次のセッションに残す状態と完了の証拠 の図"></p><h2 style="overflow-wrap:anywhere">新しいセッションでは、二つの形で作業が止まりやすい</h2>
+<p>Anthropicの記事が挙げる一つ目の失敗は、エージェントが一度のセッションで広い範囲を完成させようとすることです。実装途中でコンテキストの上限に達すると、次のセッションは未完成の機能と説明不足の状態から始まります。次の担当は、どの変更が意図的で、どこに不具合が残っているかを推測しながら、基本動作の確認からやり直すことになります。</p>
+<p>二つ目は、後続のエージェントがすでに進んだ箇所を見て、依頼全体が終わったと早合点することです。見た目に動く画面や一部の実装があっても、要求された機能すべてが動くとは限りません。依頼文だけでは、何を満たせば完成なのかを項目ごとに判定できないためです。</p>
+<p>会話の要約を受け渡すだけでは、この二つの失敗を防げません。Anthropicは、初回に環境を準備するエージェントと、その後に機能を少しずつ実装するエージェントという二段階の進め方を説明しています。また、作業の記録には進捗ファイルとGit履歴を使い、機能一覧では未完了の項目を明示します。</p>
+<p><mark><strong>「何をしたか」だけでなく、残っている要求と確認結果を引き継ぐ</strong></mark>ことが、次のセッションが完了を早まって宣言しないための土台になります。</p>
+<h2 style="overflow-wrap:anywhere">初回に、作業環境と未完了項目を用意する</h2>
+<p>Anthropicの実験では、最初のセッションに専用の初期化プロンプトを使い、後続のセッションが作業を再開するための環境を用意しました。記事は、開発環境を起動する<code>init.sh</code>、これまでの作業を記録する<code>claude-progress.txt</code>、追加したファイルを示す初回のGitコミットを例に挙げています。これらは同社が示した実験構成であり、すべてのプロジェクトに同じファイル名が必要だという仕様ではありません。</p>
+<p>機能一覧には、最初の依頼を利用者が確かめられる操作へ分けて登録します。記事の例では、チャット画面の「新しいチャット」ボタンを押すと新しい会話が作られることを一つの項目にし、画面を開く、ボタンを押す、新しい会話の状態が表示される、サイドバーに会話が出る、といった確認手順を並べています。</p>
+<p>同社の例では、各機能を最初は未合格として記録し、後続のエージェントは機能一覧を読んで、優先度の高い未完了項目を一つ選びます。記事は、実装側がテスト内容を書き換えず、合格状態だけを更新するよう促したことにも触れています。未実装や未確認を初めから「合格」にしないため、一覧が作業の境界と完了条件を兼ねます。</p>
+<p>初期化の目的はファイルを増やすことではなく、毎回同じ調査から始めずに済む状態をつくることです。作業環境をどう起動するか、直近の変更をどこで読むか、未完了項目のどれを先に扱うかが、次の担当に伝わるなら、既存のREADMEや開発手順へ必要な情報をまとめても構いません。</p>
+<h2 style="overflow-wrap:anywhere">毎回一つの機能に絞り、変更と進捗を記録する</h2>
+<p>後続のセッションは、作業場所を確認し、進捗ファイルと機能一覧、Gitの履歴を読んでから作業に入ります。Anthropicの記事では、開発サーバーを起動し、新しいチャットを作ってメッセージを送り、応答を受け取る基本のエンドツーエンド確認を、新機能に着手する前にも行う例が示されています。既存のアプリが壊れていれば、新しい機能を足す前にその状態を認識できます。</p>
+<p>同社は、後続のエージェントに一度に一つの機能を扱わせ、作業後に説明的なコミットと進捗メモを残す方法を報告しています。Gitの履歴は、どのファイルに変更を加えたかを確かめ、問題があれば変更前の状態へ戻る手掛かりになります。進捗ファイルには、完了したことだけでなく、未完了の作業と再開方法を記録します。</p>
+<p>ここでいう「きれいな状態」は、記事では、主な不具合がなく、コードが整理され、説明があり、次の機能に着手する前に無関係な後片付けをしなくてよい状態として説明されています。エージェントがコミットしただけで、コードの品質や機能の完成が証明されるわけではありません。コミットと進捗メモは、変更の追跡と受け渡しを助ける記録です。</p>
+<p>再開時に読む順序を固定すると、前の会話の細部を知っていることに依存せずに済みます。たとえば「起動手順を確認する」「直近の進捗と変更履歴を読む」「未完了の機能を一つ選ぶ」「基礎動作を確かめる」という順は、Anthropicの記事の例に沿ったものです。個別の作業では、必要な確認項目を機能一覧へ明記してください。</p>
+<h2 style="overflow-wrap:anywhere">次の担当へ渡す状態票を設ける</h2>
+<p>日本企業の開発・業務改善担当がこの設計を試すなら、既存の開発手順に合わせ、再開時に必要な情報と合格条件を一つの機能で確認するところから始められます。これは本稿の導入案であり、特定企業での成果を確認したものではありません。社内の承認や機密情報の取り扱いを、この実験の成功報告で代替することもできません。</p>
+<p>以下は、Anthropicが公開した製品機能や公式テンプレートではなく、本稿の編集部が同社の例を業務上の受け渡しへ置き換えた提案です。次のセッションが会話を探し直さなくても作業を再開できるよう、短い状態票に次の項目をまとめます。</p>
+<ul>
+<li><strong>目的と対象</strong>：最終的に何を動かすか、今回扱う範囲はどこまでか。</li>
+<li><strong>現在地</strong>：選んだ機能、未完了の手順、最後に動作を確認できた状態。</li>
+<li><strong>変更の証拠</strong>：コミットまたは差分の場所、実行したテスト、結果を確認できるログや画面。</li>
+<li><strong>次の一手</strong>：次のセッションが最初に行う一つの作業。</li>
+<li><strong>未確認事項</strong>：まだ確認していない条件、失敗時の状況、判断が必要な点。</li>
+</ul>
+<p>状態票では、「実装済み」「テスト済み」「利用者の操作で確認済み」を同じ完了表現にまとめないことが大切です。次の担当が何を信じてよいかは、実行結果とその確認範囲で決まります。たとえば、単体テストだけ通った機能を「完成」と書かず、「変更をコミット済み。ブラウザーでの一連の操作は未確認」と記録すれば、後続が確認範囲を取り違えません。</p>
+<p>この提案票は、すべてを長い文書にするためのものではありません。次の担当が開始時に読むべきファイル、機能一覧の該当項目、Gitの変更位置、最後のテスト結果が分かれば、会話の要約を同じ内容で重ねる必要はありません。</p>
+<h2 style="overflow-wrap:anywhere">STARTED・DELIVERED・VERIFIEDを分ける</h2>
+<p>次の例は、Anthropicの記事にある「新しいチャット」機能を題材にした説明用の整理です。実際のソフトウェアやテストの結果を示すものではありません。状態名も、読者が進捗と証拠を区別するために本稿が提案するラベルです。</p>
+<table>
+<thead>
+<tr>
+<th>状態</th>
+<th>記録する内容</th>
+<th>この段階では言えないこと</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>STARTED</td>
+<td>機能一覧の「新しいチャットを作る」を選び、初期画面と現在のGit状態を確認した。実装は進行中。</td>
+<td>ボタン操作で会話が作られるとはまだ言えない。</td>
+</tr>
+<tr>
+<td>DELIVERED</td>
+<td>実装変更をコミットし、実行した単体テストの結果と変更箇所を進捗票へ記録した。</td>
+<td>利用者が画面から新しい会話を作り、結果を確認できるとはまだ言えない。</td>
+</tr>
+<tr>
+<td>VERIFIED</td>
+<td>ブラウザーで画面を開き、ボタンを押すと新しい会話が表示され、サイドバーにも追加されることを確認した。続けてメッセージを送り、応答が画面に表示されるところまで確認した。</td>
+<td>この画面で確認した範囲を越え、ほかの機能や環境でもすべて正しく動くとは言えない。</td>
+</tr>
+</tbody>
+</table>
+<p><strong>DELIVEREDは変更が作業場所に届いた状態であり、VERIFIEDは決めた確認手順の結果が得られた状態</strong>です。状態ラベルだけでなく、どの操作を行い、何を見て、どの記録を残したかを添えます。未実施なら「未確認」と書き、結果を想像して補いません。</p>
+<p>機能一覧で合格へ変えるのは、設定した手順を実行し、合格条件を確かめた後です。たとえば「ボタンを押すと会話が作られる」という項目なら、クリック後に新しい会話の画面が出ることと、サイドバーに追加されることをそれぞれ確認します。別の手順としてメッセージ送信と応答表示を要求するなら、その操作も実際に行います。</p>
+<h2 style="overflow-wrap:anywhere">完了は、利用者の一連の操作で確かめる</h2>
+<p>Anthropicの記事は、コード変更後にユニットテストや開発サーバーへのcurl確認を行っても、利用者の操作を端から端までたどる確認がなければ機能が動くとは限らない、と説明しています。Webアプリの実験では、ブラウザー自動化を使い、人が画面を使うように確認することで、コードだけでは見つけにくい不具合を見つけられたと報告しています。</p>
+<p>この例であれば、エンドツーエンドの受け入れ確認は、アプリを起動して基本画面を開くところから始めます。新しいチャットを作り、画面が新しい会話の状態になり、サイドバーに項目が現れることを確認します。必要な機能としてメッセージ送信を含めるなら、メッセージを入力し、応答が表示されることまで確認します。</p>
+<p>結果を残すときは、機能一覧のどの手順を実行したか、各手順の結果、失敗した場合の再現条件を記録します。画面のスクリーンショットやテストログは結果を見返す材料になりますが、画像が一枚あることだけで、すべての動作を確認したことにはなりません。どの画面、どの操作、どの時点の記録かを対応させてください。</p>
+<p><mark><strong>「テストを実行した」と「要求された操作が最後まで動いた」は別の状態</strong></mark>です。テストの種類、対象環境、通過した手順を分ければ、次の担当も「何を再確認すべきか」を判断できます。</p>
+<p>ただし、ブラウザー自動化がすべての表示上の問題を検出するとは限りません。Anthropicは、同社の実験でモデルの視覚能力やブラウザー自動化の制約が残り、例としてブラウザー標準のアラートダイアログを自動化ツールから見られないことを挙げています。機械の結果をそのまま人の目で確かめた結果と扱わず、確認できない領域は別の方法が必要か判断します。</p>
+<h2 style="overflow-wrap:anywhere">失敗の兆候ごとに、次のセッションの仕事を決める</h2>
+<table>
+<thead>
+<tr>
+<th>兆候</th>
+<th>次の対応</th>
+<th>完了の証拠</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一度に多くの機能へ手を出し、途中の変更が残った</td>
+<td>未完了の要求を機能一覧へ戻し、次のセッションでは一項目に絞る。</td>
+<td>変更箇所と進捗記録が対応し、未完了の項目が未合格のまま残っている。</td>
+</tr>
+<tr>
+<td>一部の画面が動いたため、全体が完成したと宣言した</td>
+<td>要求を利用者が確かめられる操作へ分け、各項目を個別に確認する。</td>
+<td>要求ごとの確認手順と実行結果が記録されている。</td>
+</tr>
+<tr>
+<td>次の担当が起動方法や直近の変更を探し直している</td>
+<td>起動手順、進捗ファイル、Git履歴を読み、基本動作を確かめる。</td>
+<td>次の担当が作業場所と最後に確認できた状態を説明できる。</td>
+</tr>
+<tr>
+<td>単体テストは通ったが、画面操作が確認されていない</td>
+<td>機能の受け入れ条件に沿ってブラウザーから操作する。</td>
+<td>要求されたユーザー操作と画面上の結果が対応している。</td>
+</tr>
+</tbody>
+</table>
+<p>この表は運用案であり、Anthropicが全ての組織へ指定した運用ルールではありません。いずれも、証拠がない状態を合格に変えず、次の一手をその証拠の不足に結び付けるための整理です。</p>
+<h2 style="overflow-wrap:anywhere">どこまで一般化できるかを分けて読む</h2>
+<p>Anthropicの記事は、長い作業を複数のコンテキストウィンドウへ分けるコーディングエージェントの設計を扱っています。説明された方法は、初期化用のプロンプト、機能一覧、進捗ファイル、Git履歴、ブラウザーによる動作確認を組み合わせるものです。実験はフルスタックのWebアプリ開発に最適化されており、他の業務へそのまま適用して成果が出ると確認されたわけではありません。</p>
+<p>記事は、単一の汎用エージェントと、テスト・品質保証・コード整理などを担う複数の専門エージェントのどちらがよいかは未解決だとしています。また、科学研究や金融モデリングへの応用は今後の方向として触れられています。これらは将来の可能性であり、実証された効果や推奨構成ではありません。</p>
+<p>この記事が扱うのは、エージェントを多数のリポジトリへどう配備するかでも、どのモデルを選ぶかでもなく、長い一つの作業をセッション間でどう継続し、何をもって完了とするかです。複数リポジトリを対象にした基盤設計は、<a href="/ifood-remote-agents-platform-coding-agents-repositories-analysis-2026-11/">11月27日のiFood事例</a>で扱った問いと分けて考えられます。11月30日のモデル比較記事も、利用モデルの選択を扱う別の論点です。</p>
+<h2 style="overflow-wrap:anywhere">よくある質問</h2>
+<h3>会話を要約すれば、進捗ファイルやGit履歴は不要ですか？</h3>
+<p>要約だけでは、どの変更が作業場所に残り、どのテストが行われたかまでは確かめられません。Anthropicの記事は、進捗ファイルとGit履歴、機能一覧を使って、次のセッションが状態を確認できるようにする方法を紹介しています。</p>
+<h3>コンテキストの圧縮機能があれば、引き継ぎは解決しますか？</h3>
+<p>Anthropicの報告では、コンテキストの圧縮だけでは不十分で、次のセッションへ曖昧な指示しか渡らない場合がありました。何を変えたか、何が残っているか、どの条件で合格とするかを、作業記録と機能一覧でも確認できるようにします。</p>
+<h3>単体テストが通れば、機能を合格にしてよいですか？</h3>
+<p>単体テストの結果だけで、利用者が画面から使えることまで確認したとは言えません。要求が画面操作を含むなら、ブラウザーでその操作を実行し、期待する画面状態や応答を確認した後に合格とします。</p>
+<h3>この進め方は、コーディング以外の長い作業でも有効ですか？</h3>
+<p>今回確認した記事はWebアプリ開発向けの実験を中心に説明しています。科学研究や金融モデリングへの応用は今後の可能性として述べられていますが、他分野で同じ方法が有効だと確認した結果は示されていません。</p>
+<h2 style="overflow-wrap:anywhere">出典と確認範囲</h2>
+<p>一次情報は、Anthropicの公式技術記事「Effective harnesses for long-running agents」です。確認日：2026年12月1日（日本時間）。公式記事の本文と、記事タイトル直後の公表日表示「Published Nov 26, 2025」を確認しました。公表日は2025年11月26日で、更新日は今回取得した本文では不明です。本記事は既存資料を基にした技術解説であり、2026年12月1日の新発表としては扱っていません。</p>
+<p>確認した範囲は、初期化エージェントとコーディングエージェントの役割、機能一覧の例、進捗ファイルとGit履歴、段階的な作業、ブラウザーを使ったエンドツーエンド確認、および記事に記載された制約です。Anthropicの説明を独立に再現したものではありません。</p>
+<p>未確認の範囲は、Claude Agent SDKの最新版API、記事にあるコード例の実行、性能・費用・時間短縮の独立測定、コーディング以外の業務における一般化です。公開情報からこれらの結果を補っていません。記事本文のチェックリストと状態票は、本稿の編集提案です。</p>
+<p>原文: <a href="https://www.anthropic.com/research/effective-harnesses-for-long-running-agents">Anthropic, Effective harnesses for long-running agents</a></p>
+</article><p><a href="/">← Miraigent AI ニュース のトップへ</a></p></main><footer class="site">© 2026 Miraigent AI ニュース</footer></body></html>

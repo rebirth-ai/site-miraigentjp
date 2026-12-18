@@ -1,0 +1,113 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenAIの「困惑度」を共通指標にできるか：AIの進歩測定と安全上の限界 | Miraigent AI ニュース</title><meta name="description" content="困惑度はモデル開発の進み具合を追う手掛かりにはなりますが、業務性能や安全性の合否を決める尺度ではありません。OpenAIの公開値と共通指標の提案を読み解き、導入評価で分けて測るべき項目を整理します。"><link rel="canonical" href="https://miraigent.jp/openai-perplexity-shared-ai-progress-safety-analysis-2026-11/">
+<meta property="og:type" content="article"><meta property="og:title" content="OpenAIの「困惑度」を共通指標にできるか：AIの進歩測定と安全上の限界 | Miraigent AI ニュース"><meta property="og:url" content="https://miraigent.jp/openai-perplexity-shared-ai-progress-safety-analysis-2026-11/"><meta property="og:site_name" content="Miraigent AI ニュース">
+<style>:root{--fg:#1b1f24;--bg:#fff;--link:#0b57d0;--hd:#0f172a;--hdfg:#fff;--nt:#eef2ff;--ac:#0b57d0;--h2bg:#f3f6fb;--bd:#e2e8f0;--card:#fff}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.85;color:var(--fg);background:var(--bg)}
+a{color:var(--link)}header.site{background:var(--hd);color:var(--hdfg);padding:14px 16px}header.site a{color:var(--hdfg);text-decoration:none;font-weight:700;font-size:1.2rem}
+header.site p{margin:2px 0 0;font-size:.8rem;opacity:.8}.notice{background:var(--nt);color:var(--fg);font-size:.8rem;padding:8px 16px;text-align:center}
+main{max-width:820px;margin:0 auto;padding:20px 16px 40px}article img{max-width:100%;height:auto}article iframe{max-width:100%}
+h1{font-size:1.6rem;line-height:1.4;margin:.2em 0 .3em}.date{font-size:.85rem;opacity:.7;margin-bottom:1.2em}
+article h2{border-left:5px solid var(--ac);padding:.3em .6em;background:var(--h2bg);font-size:1.3rem;margin-top:2em}
+article table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}article td,article th{border:1px solid var(--bd);padding:6px}
+.cards{list-style:none;padding:0;margin:0;display:grid;gap:14px}.cards li{border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--card)}
+.cards a{display:flex;gap:12px;text-decoration:none;color:inherit;padding:10px}.cards img{width:120px;height:80px;object-fit:cover;flex:none;border-radius:4px}
+.cards .t{font-weight:700;line-height:1.5}.cards .d{font-size:.8rem;opacity:.7}.pager{display:flex;justify-content:space-between;margin-top:24px}
+footer.site{border-top:1px solid var(--bd);padding:20px 16px;text-align:center;font-size:.8rem;opacity:.8}</style></head><body>
+<header class="site"><a href="/">Miraigent AI ニュース</a><p>海外の AI ニュースを、日本の仕事目線で読み解く</p></header><div class="notice">現在サイトを復旧中のため、一部の画像やページを表示できない場合があります。</div>
+<main><article><h1>OpenAIの「困惑度」を共通指標にできるか：AIの進歩測定と安全上の限界</h1><div class="date">2026-11-23</div><p class="answer"><strong>先に結論</strong><br />困惑度は、事前学習で次のトークンをどれだけ予測できるかを測る指標として、モデル開発の進み具合を追う補助線にはなります。ただし、<mark><strong>単独で実務能力や安全性を判定する指標にはできません</strong></mark>。OpenAIが公開した値は同社の固定データセット上の測定であり、他社との直接比較にはデータや学習条件の差を埋める必要があります。日本企業が導入判断に使うなら、困惑度をモデル開発の観測情報として読み、業務別評価と安全評価を別に置くのが妥当です。</p>
+<section class="gab-diagram" role="group" aria-label="事前学習の次トークン予測を測る困惑度と、別途必要な業務タスク評価・安全性評価・開発者間比較の条件を対比する図。" style="box-sizing:border-box;width:auto;max-width:100%;margin:28px 0;padding:22px;background:#0b352d;color:#fff">
+<p style="color:#f1b4d4">GLOBAL AI BRIEF ・ COMPARISON</p>
+<h3 style="color:#fff!important">困惑度はAIの進歩・業務性能・安全性のうち何を測り、何を別評価に残すべきか？</h3>
+<ol style="margin:0;padding:0">
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #8fb7aa"><span style="display:block;color:#f1b4d4">STEP 01</span><strong style="display:block;color:#fff!important">困惑度</strong><span style="display:block;color:#dce9e4">事前学習の予測性能</span><span style="display:block;color:#dce9e4">固定データ上で追跡</span></li>
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #8fb7aa"><span style="display:block;color:#f1b4d4">STEP 02</span><strong style="display:block;color:#fff!important">業務評価</strong><span style="display:block;color:#dce9e4">自社タスクの品質</span><span style="display:block;color:#dce9e4">失敗と確認負荷を測定</span></li>
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #8fb7aa"><span style="display:block;color:#f1b4d4">STEP 03</span><strong style="display:block;color:#fff!important">安全評価</strong><span style="display:block;color:#dce9e4">脅威・監視・停止条件</span><span style="display:block;color:#dce9e4">困惑度とは別に検証</span></li>
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #ee5aa7"><span style="display:block;color:#f1b4d4">STEP 04</span><strong style="display:block;color:#fff!important">共通比較</strong><span style="display:block;color:#dce9e4">データ・条件をそろえる</span><span style="display:block;color:#dce9e4">透明性と独立検証が必要</span></li>
+</ol>
+</section>
+<p><img src="/img/90fe48a25b550662.jpg" alt="OpenAIの「困惑度」を共通指標にできるか：AIの進歩測定と安全上の限界 の図"></p><h2 style="overflow-wrap:anywhere">困惑度が答えるのは「次のトークンを予測できるか」</h2>
+<p>OpenAIは2026年11月22日、Chief ScientistのJakub Pachocki氏による記事で、事前学習の進歩を追う指標として困惑度（perplexity）、実際の報告ではその対数に相当する交差エントロピー損失（cross-entropy loss）を説明しました。困惑度は、評価用データの次のトークンをモデルが平均してどれほど予測できるかを表します。値が低いほど予測がよい、という方向の指標です。</p>
+<p>ここでいう「圧縮器」は、ZIPのように学習済みデータをファイルへ圧縮する機械を指すのではありません。観測していないデータを予測し、その予測を通じて情報を圧縮するモデルをたとえた表現です。OpenAIは、事前学習をこの予測能力の改善として捉え、評価用に取り分けたデータ上の損失を継続追跡していると述べています。</p>
+<p>この指標が企業にとって興味深いのは、個別の業務ベンチマークが入れ替わっても、事前学習の基礎的な変化を時系列で観察できる可能性があるためです。一方、指標が測る対象と、企業が知りたい「このモデルは自社の審査、分析、開発に使えるか」は異なります。困惑度を採用可否の答えとして読むのではなく、モデル開発の状態を示す限定的な信号として読む必要があります。</p>
+<h2 style="overflow-wrap:anywhere">OpenAIが公表した値は、同社の固定評価データ上の推移</h2>
+<p>OpenAIによると、同社はGPT-3.5以降、主な評価データセットとして内部コードベース由来の固定スナップショットを使い、事前学習の困惑度を追跡してきました。記事では、そのデータセット上の対数困惑度として、GPT-3.5が約0.99、GPT-4が約0.91、より新しいモデルでは0.8未満に到達したと報告しています。</p>
+<p>同社は、これらの値と能力の変化を対応づけて説明しています。GPT-3.5は流暢な会話を可能にし、初期のChatGPTの基盤となったこと、GPT-4はchain-of-thought推論を有効に使う能力があり、その後の推論モデルにつながったことを挙げています。また、損失が0.8を下回った段階で、サイバーセキュリティや数学の分野に変革的な能力が現れたとしています。</p>
+<p>ただし、これはOpenAIによる説明であり、数値の低下が特定能力を直接生んだと因果関係まで示すものではありません。記事自身も、能力が特定の困惑度の閾値に達した時点で現れるとは事前に明確でなかった、と留保しています。したがって、これらの数字は同社が使う測定系における推移として扱い、異なるモデルや業務の能力を横断して順位づけする尺度とは区別すべきです。</p>
+<p>OpenAIはさらに、現在の進歩を外挿すると、対数困惑度が約0.68〜0.7の範囲に入る頃に、別の変革的能力が現れる可能性があると予想しています。同社は同時に、その能力が何かは分からず、現行の評価で測れていない可能性も述べています。この範囲は企業が将来の製品性能を予測する確定値ではなく、同社の見通しです。</p>
+<h2 style="overflow-wrap:anywhere">能力の「創出」と「引き出し」を分けて考える</h2>
+<p>OpenAIの記事が置く枠組みでは、大規模な計算資源とデータを使って事前学習を行い、その後にプロンプト、ファインチューニング、強化学習などを用いて、特定の文脈でモデルの能力を引き出します。困惑度が主に捉えるのは、前者の事前学習段階における予測性能です。</p>
+<p>この区別は、ベンチマーク結果を社内で読む際に役立ちます。事前学習の指標が改善していても、特定の業務で必要な手順、出力形式、ツール利用、権限管理が自動的に整うわけではありません。導入担当者は、モデルの基礎能力の変化と、業務設計によって引き出される能力を混同しないようにします。</p>
+<p>OpenAIは、chain-of-thought推論のような事前学習後の手法が、モデルの能力を大きく高めても困惑度を下げるとは限らない点を、指標の限界として挙げています。つまり、同じ困惑度の値でも推論手法や後学習の違いがあり得ます。基礎指標だけで製品としての能力を比較することはできません。</p>
+<p>また、評価指標は能力の発展に応じて更新が必要です。OpenAIによれば、GPT-2やGPT-3に使われた時代の多くのベンチマークはGPT-4頃までに飽和しており、旧世代モデルと現在のモデルを同じ課題で比べること自体が適切でなくなる場合があります。困惑度はベンチマークの陳腐化を避ける補助になり得ますが、業務に近い評価を置き換えるものではありません。</p>
+<h2 style="overflow-wrap:anywhere">「共通指標」の提案は、透明性と安全基準を結び付ける</h2>
+<p>OpenAIは、困惑度をモデル開発者間で進歩を比較するための共通指標にできないかと提案しています。さらに、開発者が一定の指標上の限界を越える前に、モデルの振る舞いを理解・監視する能力について具体的な節目を満たす、といった段階的な共通基準も提案しています。</p>
+<p>同社の提案は、単に各社が数値を公表することではありません。評価方法の透明性、モデルが初めて使われる前の共同評価やレッドチーム、安全性の説明、そして計測可能な指標に基づく開発上の制限を組み合わせる考えです。OpenAIは、たとえばChain-of-Thought監視の後継となる仕組みのように、監視能力の具体的な到達点を開発上の制限解除に結び付ける案を挙げています。</p>
+<p>この構想には企業の調達・ガバナンスにも関係する論点があります。基盤モデルの比較資料に困惑度が加われば、開発の進捗を議論する共通語になり得ます。しかし、企業が自社で使うべきかを判断するには、用途に即した正答性、失敗の種類、データ保護、権限、監査可能性も必要です。<mark><strong>共通指標は共通の採用判定ではありません</strong></mark>。</p>
+<p>また、開発者自身が能力の測定、解釈、安全基準の設計に関与する場合、指標の定義と検証の透明性が重要になります。OpenAIは業界全体の共有基盤を目指す提案をしていますが、記事からは、他の開発者が同じデータや手法を採用したこと、独立機関がその数値を検証したことは確認できません。</p>
+<h2 style="overflow-wrap:anywhere">比較表：困惑度で分かること、別に測るべきこと</h2>
+<p>困惑度を実務で使う際は、モデル開発の基礎指標、業務の成果指標、安全評価を分けると判断を誤りにくくなります。下表はOpenAIの説明と指標の測定対象をもとに、導入担当者向けに整理したものです。</p>
+<table>
+<thead>
+<tr>
+<th>評価の層</th>
+<th>主に答える問い</th>
+<th>困惑度との関係</th>
+<th>導入判断で補う確認</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>事前学習の進捗</td>
+<td>固定データ上の次トークン予測は改善しているか</td>
+<td>直接追跡する対象</td>
+<td>データセット、版、損失の算出方法が比較可能か</td>
+</tr>
+<tr>
+<td>業務タスクの性能</td>
+<td>自社の作業で正確かつ安定して使えるか</td>
+<td>間接的な参考にとどまる</td>
+<td>代表ケース、例外、誤りの重大度、人の確認負荷</td>
+</tr>
+<tr>
+<td>後学習・推論の効果</td>
+<td>推論、ツール利用、指示追従がどれほど改善したか</td>
+<td>変化を十分に捉えない場合がある</td>
+<td>モデル構成と設定をそろえた業務評価</td>
+</tr>
+<tr>
+<td>安全性・監視</td>
+<td>有害な挙動を検出・抑制できるか</td>
+<td>安全性を直接判定しない</td>
+<td>脅威別評価、監視可能性、停止・エスカレーション条件</td>
+</tr>
+<tr>
+<td>開発者間比較</td>
+<td>複数社の進歩を共通尺度で比べられるか</td>
+<td>標準化の候補として提案されている</td>
+<td>データ、学習条件、公開範囲、独立検証の共通化</td>
+</tr>
+</tbody>
+</table>
+<p>この表の判断軸は、困惑度を使うか捨てるかの二択ではありません。社内のモデル評価台帳に「事前学習指標」と「業務での採否を決める評価」を別項目として設けるのが実務的です。外部の公開値を比較する場合は、データセットと測定条件が同じかを確認できなければ、数値を横並びにして結論を出さない方が安全です。</p>
+<h2 style="overflow-wrap:anywhere">日本企業が導入判断へ取り込む手順</h2>
+<p>モデル選定の場では、困惑度を単独のスコアとして評価表へ加えるのではなく、出典と測定条件を明記した参考情報として扱います。自社でモデルを訓練している組織なら、同じ評価データの版を固定し、学習の進捗を内部で追う用途が考えられます。ただし、OpenAIが用いる内部コードベースのデータが自社に適するとは限りません。</p>
+<p>外部モデルを調達する企業は、まず公表値の比較可能性を確認します。評価データの内容、固定スナップショットかどうか、対数困惑度か別形式か、基盤モデルだけを測っているのかを記録します。情報が開示されていない項目は「不明」とし、推定で補わないことが重要です。</p>
+<p>次に、業務固有の評価を別途設計します。たとえば社内文書の分類なら、誤分類の種類と重大度を測り、コード生成ならテスト合格率やレビュー工数を確認します。これらは記事の公開情報から導く編集部の実務提案であり、OpenAIが推奨する評価手順として発表したものではありません。実際の指標は業務の失敗コストに合わせて決めます。</p>
+<p>安全性の評価では、通常の利用ケースだけでなく、想定する悪用や境界事例を含めます。困惑度の低下は、拒否の適切さ、プロンプト攻撃への耐性、監視の有効性を示しません。モデルが高リスク業務や外部操作に関わるなら、権限を限定し、重要な操作の承認者と停止手順を定め、リリース後も評価を続ける必要があります。</p>
+<p>最後に、採用判断の記録へ「指標が示す範囲」「自社で確認した性能」「未確認の安全性」「更新時に再評価する条件」を残します。モデルの学習方法、評価データ、後学習、推論機能が変われば、前回の比較をそのまま適用できない可能性があります。更新トリガーを決め、変更後に同じ業務評価を再実行できる設計が望まれます。</p>
+<h2 style="overflow-wrap:anywhere">適用しない条件と、今回の公開情報で分からないこと</h2>
+<p>困惑度は、出力の事実性、引用の正確さ、業務の完了率、利用者満足度を直接測定しません。低い値を「自社業務で高品質」「安全に自律動作する」と読み替えるべきではありません。測定対象が次トークン予測である以上、採用判断に必要な指標は別に用意します。</p>
+<p>他社との数値比較にも制約があります。OpenAIは、各開発者が異なる評価データセットや学習データの混合を用いるため、ラボ間で直接比較するのは難しいと認めています。同社は透明性を目標にすれば移転可能な比較方法を作れると考えていますが、記事では共通データセットや合意済みプロトコルの実装は示されていません。</p>
+<p>さらに、困惑度には未知の下限があります。損失0は評価データを完全に決定論的に予測できる状態に相当しますが、データ自体が持つ本質的な不確実性をOpenAIは把握していないとしています。下限へ近づくにつれて数値上の改善が小さく見えても能力の変化が大きくなる可能性を同社は指摘していますが、改善幅と能力の関係を定量的に確立したものではありません。</p>
+<p>記事では、2026年に見られる損失の急な加速は、主に長期的な研究と計算資源への投資によるもので、自動化の寄与はより小さいとOpenAIが説明しています。一方で、直近モデルではAIが設計へ意味のある貢献をしているとも述べています。これらは同社の分析であり、AIによる研究加速の寄与を独立に分離して測定した結果は、今回の資料から確認できません。</p>
+<p>OpenAIは、能力の進歩に伴って現在主流のアラインメント監査が弱まり、評価への意識が高まる可能性も述べています。これは同社の見解です。どの監査手法がどの程度劣化するか、どの監視能力が開発制限解除の十分条件になるかは、この発表だけでは確定していません。</p>
+<h2 style="overflow-wrap:anywhere">よくある質問</h2>
+<p><strong>困惑度は低いほど、企業の業務で優れたモデルですか？</strong><br />必ずしもそうではありません。困惑度は固定データ上の次トークン予測を測ります。業務性能は自社の代表タスクと失敗条件で別に評価してください。</p>
+<p><strong>OpenAIの数値を他社モデルと比べられますか？</strong><br />同じデータセット、スナップショット、測定方法であると確認できる場合に限り比較の意味が高まります。OpenAI自身も、各社のデータや学習条件の違いを比較上の課題として挙げています。</p>
+<p><strong>記事の「0.68〜0.7」は能力の到達時期を示しますか？</strong><br />いいえ。OpenAIが今後の能力変化を予想する際に示した対数困惑度の範囲であり、到達時期や現れる能力を確定する予測ではありません。</p>
+<p><strong>企業の安全審査に困惑度を使えますか？</strong><br />開発進捗の補助情報にはなり得ますが、安全性の合否判定には不十分です。脅威別の評価、監視、権限、停止条件を独立して確認してください。</p>
+<h2 style="overflow-wrap:anywhere">出典・確認範囲</h2>
+<p>一次情報はOpenAIの公式記事「Perplexity and Intelligence」です。OpenAI Chief ScientistのJakub Pachocki氏が、困惑度を事前学習の進捗指標として用いる考え、同社の測定値、共通指標と開発上の安全基準に関する提案、指標の課題を説明しています。公開日は2026年11月22日、確認日は2026年11月23日です。</p>
+<p>確認範囲は、提示されたOpenAI公式記事本文に記載された定義、数値、提案、留保です。OpenAIの測定値を独立に再計算したものではなく、他社の評価データや第三者検証とも照合していません。公開本文から確認できない他社モデルの困惑度、測定条件の完全な詳細、今後の閾値到達時期は補っていません。OpenAIの見解に基づく記述は同社へ帰属させ、導入手順は編集部分析として区別しました。</p>
+<p>記事の更新条件：OpenAIが評価データや測定方法を更新した場合、共通評価の標準化が具体化した場合、または第三者による比較検証が公開された場合に再確認します。</p>
+<p>一次情報URL：<a href="https://openai.com/index/perplexity-and-intelligence" rel="noopener noreferrer">https://openai.com/index/perplexity-and-intelligence</a></p>
+</article><p><a href="/">← Miraigent AI ニュース のトップへ</a></p></main><footer class="site">© 2026 Miraigent AI ニュース</footer></body></html>

@@ -1,0 +1,137 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentCoreのメモリはどう整理する？ AWSが示した評価・統合・削除の運用設計 | Miraigent AI ニュース</title><meta name="description" content="AIエージェントの記憶は、増やすほど賢くなるとは限りません。AWSの参照実装を基に、古い記憶を安全に評価・統合・削除し、回答品質を維持する設計を整理します。"><link rel="canonical" href="https://miraigent.jp/aws-agentcore-memory-lifecycle-2026-09-04/">
+<meta property="og:type" content="article"><meta property="og:title" content="AgentCoreのメモリはどう整理する？ AWSが示した評価・統合・削除の運用設計 | Miraigent AI ニュース"><meta property="og:url" content="https://miraigent.jp/aws-agentcore-memory-lifecycle-2026-09-04/"><meta property="og:site_name" content="Miraigent AI ニュース">
+<style>:root{--fg:#1b1f24;--bg:#fff;--link:#0b57d0;--hd:#0f172a;--hdfg:#fff;--nt:#eef2ff;--ac:#0b57d0;--h2bg:#f3f6fb;--bd:#e2e8f0;--card:#fff}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.85;color:var(--fg);background:var(--bg)}
+a{color:var(--link)}header.site{background:var(--hd);color:var(--hdfg);padding:14px 16px}header.site a{color:var(--hdfg);text-decoration:none;font-weight:700;font-size:1.2rem}
+header.site p{margin:2px 0 0;font-size:.8rem;opacity:.8}.notice{background:var(--nt);color:var(--fg);font-size:.8rem;padding:8px 16px;text-align:center}
+main{max-width:820px;margin:0 auto;padding:20px 16px 40px}article img{max-width:100%;height:auto}article iframe{max-width:100%}
+h1{font-size:1.6rem;line-height:1.4;margin:.2em 0 .3em}.date{font-size:.85rem;opacity:.7;margin-bottom:1.2em}
+article h2{border-left:5px solid var(--ac);padding:.3em .6em;background:var(--h2bg);font-size:1.3rem;margin-top:2em}
+article table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}article td,article th{border:1px solid var(--bd);padding:6px}
+.cards{list-style:none;padding:0;margin:0;display:grid;gap:14px}.cards li{border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--card)}
+.cards a{display:flex;gap:12px;text-decoration:none;color:inherit;padding:10px}.cards img{width:120px;height:80px;object-fit:cover;flex:none;border-radius:4px}
+.cards .t{font-weight:700;line-height:1.5}.cards .d{font-size:.8rem;opacity:.7}.pager{display:flex;justify-content:space-between;margin-top:24px}
+footer.site{border-top:1px solid var(--bd);padding:20px 16px;text-align:center;font-size:.8rem;opacity:.8}</style></head><body>
+<header class="site"><a href="/">Miraigent AI ニュース</a><p>海外の AI ニュースを、日本の仕事目線で読み解く</p></header><div class="notice">現在サイトを復旧中のため、一部の画像やページを表示できない場合があります。</div>
+<main><article><h1>AgentCoreのメモリはどう整理する？ AWSが示した評価・統合・削除の運用設計</h1><div class="date">2026-09-05</div><p class="answer"><strong>先に結論</strong><br />AgentCoreのメモリ運用で重要なのは、すべてを長く残すことではありません。<mark><strong>記憶の種類ごとに保持期間と削除基準を分ける</strong></mark>ことが必要です。そのうえで夜間ワークフローにより「期限判定→有用性評価→重複統合→削除→品質確認」を回します。ただしAgentCore Memoryには最終アクセス日時がなく、TTLの自動削除も組み込みではないため、CloudTrailや外部台帳を組み合わせる必要があります。</p>
+<section class="gab-diagram" role="group" aria-label="期限候補抽出、有用性評価、重複統合、削除後検証を順に行う4段階の流れ" style="box-sizing:border-box;width:min(100%,820px);margin:28px auto;padding:22px;background:#0b352d;border-radius:18px">
+<p style="margin:0 0 8px;color:#f1b4d4;font-size:12px;font-weight:700;letter-spacing:.08em">GLOBAL AI BRIEF ・ PROCESS</p>
+<h3 style="margin:0 0 18px;color:#fff;font-size:clamp(21px,3.2vw,30px);line-height:1.45">長期メモリを安全に減らす順序は？</h3>
+<ol style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:0;padding:0">
+<li style="list-style:none;min-width:0;border:1px solid #8fb7aa;border-radius:14px;background:#123f36;padding:18px 16px;color:#fff"><span style="display:block;margin-bottom:8px;color:#f1b4d4;font-size:12px;font-weight:700;letter-spacing:.08em">STEP 01</span><strong style="display:block;font-size:clamp(18px,2.4vw,23px);line-height:1.45">期限候補を抽出</strong><span style="display:block;margin-top:6px;color:#dce9e4;font-size:clamp(15px,2vw,17px);line-height:1.55">記憶タイプ別のTTL</span></li>
+<li style="list-style:none;min-width:0;border:1px solid #8fb7aa;border-radius:14px;background:#123f36;padding:18px 16px;color:#fff"><span style="display:block;margin-bottom:8px;color:#f1b4d4;font-size:12px;font-weight:700;letter-spacing:.08em">STEP 02</span><strong style="display:block;font-size:clamp(18px,2.4vw,23px);line-height:1.45">有用性を評価</strong><span style="display:block;margin-top:6px;color:#dce9e4;font-size:clamp(15px,2vw,17px);line-height:1.55">新しさ・アクセス・頻度</span></li>
+<li style="list-style:none;min-width:0;border:1px solid #8fb7aa;border-radius:14px;background:#123f36;padding:18px 16px;color:#fff"><span style="display:block;margin-bottom:8px;color:#f1b4d4;font-size:12px;font-weight:700;letter-spacing:.08em">STEP 03</span><strong style="display:block;font-size:clamp(18px,2.4vw,23px);line-height:1.45">重複を統合</strong><span style="display:block;margin-top:6px;color:#dce9e4;font-size:clamp(15px,2vw,17px);line-height:1.55">失敗時は原文を保持</span></li>
+<li style="list-style:none;min-width:0;border:1px solid #ee5aa7;border-radius:14px;background:#123f36;padding:18px 16px;color:#fff"><span style="display:block;margin-bottom:8px;color:#f1b4d4;font-size:12px;font-weight:700;letter-spacing:.08em">STEP 04</span><strong style="display:block;font-size:clamp(18px,2.4vw,23px);line-height:1.45">削除後を検証</strong><span style="display:block;margin-top:6px;color:#dce9e4;font-size:clamp(15px,2vw,17px);line-height:1.55">回帰評価と監査ログ</span></li>
+</ol>
+</section>
+<p><img src="/img/f1c0bbc64b50237a.jpg" alt="AgentCoreのメモリはどう整理する？ AWSが示した評価・統合・削除の運用設計 の図"></p><h2>長期メモリは「量」より古さと矛盾が問題になる</h2>
+<p>AWSが挙げた例では、数か月運用したサポートエージェントが、4か月前に解決済みの請求問題を現在も未解決として扱いました。別のエージェントは、すでに置き換えられた古い手順書を繰り返し参照しました。</p>
+<p>これは保存容量だけの問題ではありません。古い事実が新しい事実と競合し、検索結果に混ざると、回答の一貫性と信頼性が下がります。長期メモリは「何件保存したか」ではなく、<strong>現在の判断に使ってよい状態か</strong>を管理する必要があります。</p>
+<p>AWSの参照実装は、Amazon Bedrock AgentCore Memoryの外側にライフサイクル処理を置きます。EventBridgeで夜間に起動し、Step Functionsが複数のLambdaを順番に実行する構成です。</p>
+<h2>三種類の記憶で保持期間を分ける</h2>
+<p><strong>エピソード記憶</strong>は、会話やセッションに結びつく高頻度の履歴です。量が増えやすく、古い文脈が現在の判断を汚すため、最初に期限切れの対象になります。</p>
+<p><strong>意味記憶</strong>は、ユーザーの好み、組織情報、蒸留された事実です。エピソードより長く保ちますが、同じ対象の新旧情報が競合しやすいため、統合と更新日の管理が必要です。</p>
+<p><strong>手順記憶</strong>は、ワークフローやツール利用のパターンです。件数は少なくても業務影響が大きいため、最も長い保持期間と高い削除基準を設定します。三種類を同じTTLで削除すると、重要な手順と一時的な会話を同列に扱うことになります。</p>
+<h2>夜間ワークフローは六つの処理を順番に行う</h2>
+<p>参照構成は、EventBridgeからStep Functionsを起動し、TTLプルーナー、有用性スコアラー、統合処理、メトリクス出力を実行します。結果はS3へ残し、失敗はSNSで通知します。AWS CDKとPython 3.12で展開する例が示されています。</p>
+<p>最初に作成日時で期限候補を抽出し、次にアクセス状況や頻度を加味して有用性を判定します。似た記憶はBedrockで一つへ統合し、基準を下回る記憶を削除します。最後に品質評価と監査記録を残します。</p>
+<p>処理順が重要です。いきなり削除すると、後から「なぜ消えたか」を説明できません。<mark><strong>候補抽出・評価・統合・削除・検証を分ける</strong></mark>ことで、各段階に停止条件を置けます。</p>
+<h2>TTLは自動削除ではなく候補抽出の基準</h2>
+<p>AWSはエピソード記憶の初期値として90日を例示しています。一方で、要約は30〜60日、意味記憶は6〜12か月、手順記憶はTTLなしも選択肢です。これは推奨の固定値ではなく、記憶の用途ごとに変える出発点です。</p>
+<p>AgentCore Memoryには<strong>TTLによる組み込み自動削除がありません</strong>。参照実装では、作成日時を示す<code>x-amz-agentcore-memory-createdAt</code>へBEFORE条件を適用して候補を探し、Lambdaが削除処理を行います。</p>
+<table>
+<thead>
+<tr>
+<th>記憶タイプ</th>
+<th>AWS記事の開始例</th>
+<th>運用上の注意</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>エピソード</td>
+<td>90日、用途により短縮</td>
+<td>会話の再現に必要な期間を確認</td>
+</tr>
+<tr>
+<td>要約</td>
+<td>30〜60日</td>
+<td>元会話との追跡性を残す</td>
+</tr>
+<tr>
+<td>意味記憶</td>
+<td>6〜12か月</td>
+<td>新旧事実の競合を検知</td>
+</tr>
+<tr>
+<td>手順記憶</td>
+<td>TTLなしも選択肢</td>
+<td>承認済み手順の版管理が必要</td>
+</tr>
+</tbody>
+</table>
+<h2>有用性スコアは「新しさ」だけで決めない</h2>
+<p>参照実装の既定重みは、<strong>recency 0.4、access 0.35、frequency 0.25</strong>です。基準スコアは50、初期のpruneDaysは45日、削除閾値は0.3、減衰係数は約0.02676とされています。</p>
+<p>用途別のpruneDays開始例は、サポート7日、営業・オンボーディング21日、一般アシスタント45日、ITヘルプデスク90日、法務・コンプライアンス180日です。短いほど良いのではなく、誤った古い記憶の損失と、必要な履歴を失う損失のどちらが大きいかで決めます。</p>
+<p>スコアは<strong>削除の自動許可ではなく、候補順位</strong>です。法務、契約、本人同意、重大インシデントに関する記憶は、閾値を下回っても人の確認や別アーカイブへ回す方が安全です。</p>
+<h2>最終アクセス日時がないためCloudTrail台帳が必要</h2>
+<p>AgentCore Memory APIは<strong><code>lastAccessedAt</code>を返しません</strong>。そのためAWSの例では、CloudTrailのGetMemoryRecordデータイベントから参照履歴を取り込みます。直近25時間のログと、S3に蓄積した累積アクセス台帳を組み合わせます。</p>
+<p>この補助台帳がないと、最近よく使われた古い記憶と、長期間使われていない古い記憶を区別できません。作成日だけで削除すると、業務上重要な長期記憶を落とす可能性があります。</p>
+<p>一方、CloudTrailの収集漏れや遅延も考慮が必要です。アクセス証跡が欠けている場合は「未使用」と断定せず、削除を止める側へ倒す設計が適切です。</p>
+<h2>統合は可逆性を残し、失敗時は原文を保持する</h2>
+<p>似た意味記憶はBedrockで要約・統合します。たとえば好みの更新が複数の会話に分散している場合、現在有効な内容へまとめることで検索ノイズを減らせます。</p>
+<p>統合は情報を失う処理です。AWSの実装では<strong>Bedrock呼び出しが失敗した場合、元の記憶を保持</strong>します。削除失敗もログへ残します。高リスク業務では統合前の原文を別アーカイブへ残し、統合結果から戻せるようにすべきです。</p>
+<p>本番利用ではBedrock Guardrailsやグラウンディング確認の併用が推奨されています。統合文が元記憶にない内容を足していないか、低信頼時に人へ回せるかが品質境界になります。</p>
+<h2>費用は件数より統合対象の割合で増える</h2>
+<p>AWSの例では、1,000件の記憶のうち20%が閾値未満の場合、夜間のBedrock呼び出しは約20回、費用は約0.01〜0.02ドルと試算されています。これはモデル、リージョン、プロンプト長で変わる例示値です。</p>
+<p>10万件規模では月50〜100ドルになる可能性が示されています。全件を毎晩LLMへ送らず、作成日やスコアで候補を絞り、似た記憶をバッチ化することが費用管理につながります。</p>
+<table>
+<thead>
+<tr>
+<th>規模</th>
+<th>AWS記事の例</th>
+<th>確認すべき点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1,000件、20%候補</td>
+<td>約20回、0.01〜0.02ドル/夜</td>
+<td>少量運用の試算</td>
+</tr>
+<tr>
+<td>100,000件</td>
+<td>月50〜100ドルの可能性</td>
+<td>モデル・バッチ・地域で変動</td>
+</tr>
+<tr>
+<td>共通</td>
+<td>Step Functions、Lambda、S3等も利用</td>
+<td>LLM費用だけで判断しない</td>
+</tr>
+</tbody>
+</table>
+<h2>削除後の品質は回帰評価で確認する</h2>
+<p>参照実装は、処理前後の回答品質をAgentCore Evaluationsで比較します。AWSのサンプルでは一つの評価が0.82から0.85、別の評価が0.74から0.71へ変化しました。後者は低下していますが、設定した閾値0.6を上回るため合格扱いです。</p>
+<p><mark><strong>平均点だけでなく最低品質と重要シナリオを見る</strong></mark>必要があります。古い請求履歴、本人情報、承認済み手順など、消えると困る質問を回帰セットへ入れます。閾値を下回ったら、その夜の削除を確定せず、前の状態へ戻せる必要があります。</p>
+<p>個人情報削除は別経路で扱います。AWSの例にはGDPR削除ハンドラー、構造化CloudWatch Logs、ファイル検証付きCloudTrail監査が含まれます。通常の有用性スコアより、法的削除要求を優先させます。</p>
+<h2>日本企業が導入前に決めるべき五つの境界</h2>
+<p>第一に、記憶タイプの分類責任者です。第二に、タイプ別の保持期間です。第三に、自動削除できない高リスク記憶です。第四に、統合前原文の保存と復旧期限です。第五に、品質回帰で停止する閾値です。</p>
+<p>最初からすべてを自動削除せず、候補一覧を出すシャドーモードから始めます。2〜4週間、削除候補と実際の参照状況を比べ、誤削除率と古い記憶による誤回答率を測ります。</p>
+<p>その後、低リスクのエピソード記憶だけを自動化し、意味記憶、手順記憶へ段階的に広げます。<strong>停止条件は「削除件数」ではなく、回帰評価低下、監査ログ欠損、アクセス台帳遅延、統合失敗率</strong>で設定します。</p>
+<h2>まだ分からないこと・適用しない条件</h2>
+<p>公開内容はAWSの参照実装です。例示された保持日数、重み、費用、品質スコアが、すべての業務や日本企業の個人情報運用に適することは確認されていません。</p>
+<p>医療、金融、法務、人事などでは、業法や社内規程により削除・保存条件が異なります。重要記憶をLLMだけで統合・削除せず、専門部署の承認、原文保存、監査証跡を追加すべきです。</p>
+<h2>FAQ：よくある質問</h2>
+<h3>Q. 90日で一律削除すればよいですか？</h3>
+<p>A. いいえ。90日はエピソード記憶の開始例です。意味記憶や手順記憶は別の保持期間と削除基準が必要です。</p>
+<h3>Q. AgentCoreだけで最終アクセスを判断できますか？</h3>
+<p>A. 現在のAPIにはlastAccessedAtがないため、AWSの例ではCloudTrailとS3のアクセス台帳を使います。</p>
+<h3>Q. 統合すれば元の記憶は不要ですか？</h3>
+<p>A. 高リスク用途では残すべきです。統合は損失を伴うため、原文アーカイブと復旧手順を用意します。</p>
+<h2>まとめ</h2>
+<p>AIエージェントの長期メモリは、保存機能ではなく運用品質の問題です。記憶タイプ別のTTL、有用性スコア、アクセス台帳、統合、削除、回帰評価、監査を一つのライフサイクルとして設計する必要があります。</p>
+<p>導入はシャドーモードから始め、低リスク記憶だけを自動化してください。AWSの参照値を初期仮説にしつつ、自社の誤回答、誤削除、監査要件を測って調整するのが安全です。</p>
+<h2>出典と検証範囲</h2>
+<p><strong>一次情報：</strong><a href="https://aws.amazon.com/blogs/machine-learning/designing-lifecycle-policies-for-agentcore-memory/" target="_blank" rel="noopener noreferrer">AWS Machine Learning Blog「Designing lifecycle policies for AgentCore Memory」</a>（2026年9月6日再確認）。構成、保持期間、スコア、費用、評価値はAWS公開記事に帰属します。第三者環境での費用対効果、法令適合性、各業界での最適値は未検証です。</p>
+</article><p><a href="/">← Miraigent AI ニュース のトップへ</a></p></main><footer class="site">© 2026 Miraigent AI ニュース</footer></body></html>

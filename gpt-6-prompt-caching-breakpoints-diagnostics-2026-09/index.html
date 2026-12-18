@@ -1,0 +1,201 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GPT-6のPrompt Caching強化で何が変わる？ 30分窓・breakpoints・diagnosticsでエージェントコストを下げる実務判断 | Miraigent AI ニュース</title><meta name="description" content="この記事では、30分窓、固定プレフィックス、Dashboard、diagnostics、breakpoints、未検証範囲を扱い、導入前に確認する範囲を整理します。"><link rel="canonical" href="https://miraigent.jp/gpt-6-prompt-caching-breakpoints-diagnostics-2026-09/">
+<meta property="og:type" content="article"><meta property="og:title" content="GPT-6のPrompt Caching強化で何が変わる？ 30分窓・breakpoints・diagnosticsでエージェントコストを下げる実務判断 | Miraigent AI ニュース"><meta property="og:url" content="https://miraigent.jp/gpt-6-prompt-caching-breakpoints-diagnostics-2026-09/"><meta property="og:site_name" content="Miraigent AI ニュース">
+<style>:root{--fg:#1b1f24;--bg:#fff;--link:#0b57d0;--hd:#0f172a;--hdfg:#fff;--nt:#eef2ff;--ac:#0b57d0;--h2bg:#f3f6fb;--bd:#e2e8f0;--card:#fff}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.85;color:var(--fg);background:var(--bg)}
+a{color:var(--link)}header.site{background:var(--hd);color:var(--hdfg);padding:14px 16px}header.site a{color:var(--hdfg);text-decoration:none;font-weight:700;font-size:1.2rem}
+header.site p{margin:2px 0 0;font-size:.8rem;opacity:.8}.notice{background:var(--nt);color:var(--fg);font-size:.8rem;padding:8px 16px;text-align:center}
+main{max-width:820px;margin:0 auto;padding:20px 16px 40px}article img{max-width:100%;height:auto}article iframe{max-width:100%}
+h1{font-size:1.6rem;line-height:1.4;margin:.2em 0 .3em}.date{font-size:.85rem;opacity:.7;margin-bottom:1.2em}
+article h2{border-left:5px solid var(--ac);padding:.3em .6em;background:var(--h2bg);font-size:1.3rem;margin-top:2em}
+article table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}article td,article th{border:1px solid var(--bd);padding:6px}
+.cards{list-style:none;padding:0;margin:0;display:grid;gap:14px}.cards li{border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--card)}
+.cards a{display:flex;gap:12px;text-decoration:none;color:inherit;padding:10px}.cards img{width:120px;height:80px;object-fit:cover;flex:none;border-radius:4px}
+.cards .t{font-weight:700;line-height:1.5}.cards .d{font-size:.8rem;opacity:.7}.pager{display:flex;justify-content:space-between;margin-top:24px}
+footer.site{border-top:1px solid var(--bd);padding:20px 16px;text-align:center;font-size:.8rem;opacity:.8}</style></head><body>
+<header class="site"><a href="/">Miraigent AI ニュース</a><p>海外の AI ニュースを、日本の仕事目線で読み解く</p></header><div class="notice">現在サイトを復旧中のため、一部の画像やページを表示できない場合があります。</div>
+<main><article><h1>GPT-6のPrompt Caching強化で何が変わる？ 30分窓・breakpoints・diagnosticsでエージェントコストを下げる実務判断</h1><div class="date">2026-09-23</div><p class="answer"><strong>先に結論</strong><br />GPT-6でエージェント運用のコストと待ち時間を下げたいなら、<mark><strong>30分窓で再利用される固定プレフィックス</strong></mark>を作れる処理では採用を前向きに検討できます。特に、同じ指示・同じツール定義・同じポリシーを短時間に繰り返す設計なら、<strong>最大90%割引</strong>の恩恵を狙えます。逆に、ツール定義やスキーマを頻繁に差し替える処理、会話ごとに前半の文脈が大きく変わる処理では保留が妥当です。導入前に<mark><strong>ツール定義の順序を固定できるか</strong></mark>を決め、Dashboardとdiagnosticsで実測できる体制があるかまで確認してください。</p>
+<section class="gab-diagram" role="group" aria-label="30分窓の再利用があるか、固定プレフィックスを作れるか、ツール定義の安定性と計測体制があるかで、Prompt Cachingの優先度を分ける判断ツリー。" style="box-sizing:border-box;width:min(100%,820px);margin:28px auto;padding:22px;background:#0b352d;border-radius:18px">
+<p style="margin:0 0 8px;color:#f1b4d4;font-size:12px;font-weight:700;letter-spacing:.08em">GLOBAL AI BRIEF ・ DECISION_TREE</p>
+<h3 style="margin:0 0 18px;color:#fff;font-size:clamp(21px,3.2vw,30px);line-height:1.45">GPT-6のPrompt Caching強化を、どのワークロードで採用すべきか？</h3>
+<ol style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:0;padding:0">
+<li style="list-style:none;min-width:0;border:1px solid #8fb7aa;border-radius:14px;background:#123f36;padding:18px 16px;color:#fff"><span style="display:block;margin-bottom:8px;color:#f1b4d4;font-size:12px;font-weight:700;letter-spacing:.08em">STEP 01</span><strong style="display:block;font-size:clamp(18px,2.4vw,23px);line-height:1.45;color:#fff!important">起点：同じ指示・ツール定義を</strong><span style="display:block;margin-top:6px;color:#dce9e4;font-size:clamp(15px,2vw,17px);line-height:1.55">30分内に繰り返すか？</span></li>
+<li style="list-style:none;min-width:0;border:1px solid #8fb7aa;border-radius:14px;background:#123f36;padding:18px 16px;color:#fff"><span style="display:block;margin-bottom:8px;color:#f1b4d4;font-size:12px;font-weight:700;letter-spacing:.08em">STEP 02</span><strong style="display:block;font-size:clamp(18px,2.4vw,23px);line-height:1.45;color:#fff!important">YES：固定プレフィックスを作れる</strong><span style="display:block;margin-top:6px;color:#dce9e4;font-size:clamp(15px,2vw,17px);line-height:1.55">（breakpointで境界を明示）</span></li>
+<li style="list-style:none;min-width:0;border:1px solid #8fb7aa;border-radius:14px;background:#123f36;padding:18px 16px;color:#fff"><span style="display:block;margin-bottom:8px;color:#f1b4d4;font-size:12px;font-weight:700;letter-spacing:.08em">STEP 03</span><strong style="display:block;font-size:clamp(18px,2.4vw,23px);line-height:1.45;color:#fff!important">NO：会話ごとに大きく変わる</strong><span style="display:block;margin-top:6px;color:#dce9e4;font-size:clamp(15px,2vw,17px);line-height:1.55">→効果は限定的（計測優先）</span></li>
+<li style="list-style:none;min-width:0;border:1px solid #8fb7aa;border-radius:14px;background:#123f36;padding:18px 16px;color:#fff"><span style="display:block;margin-bottom:8px;color:#f1b4d4;font-size:12px;font-weight:700;letter-spacing:.08em">STEP 04</span><strong style="display:block;font-size:clamp(18px,2.4vw,23px);line-height:1.45;color:#fff!important">固定できない原因が</strong><span style="display:block;margin-top:6px;color:#dce9e4;font-size:clamp(15px,2vw,17px);line-height:1.55">ツール変更なら：定義を安定化し</span><span style="display:block;margin-top:6px;color:#dce9e4;font-size:clamp(15px,2vw,17px);line-height:1.55">allowed_tools / tool_choiceで運用</span></li>
+<li style="list-style:none;min-width:0;border:1px solid #ee5aa7;border-radius:14px;background:#123f36;padding:18px 16px;color:#fff"><span style="display:block;margin-bottom:8px;color:#f1b4d4;font-size:12px;font-weight:700;letter-spacing:.08em">STEP 05</span><strong style="display:block;font-size:clamp(18px,2.4vw,23px);line-height:1.45;color:#fff!important">運用：Dashboardでヒット率を監視</strong><span style="display:block;margin-top:6px;color:#dce9e4;font-size:clamp(15px,2vw,17px);line-height:1.55">diagnosticsでミス理由を特定</span></li>
+</ol>
+</section>
+<p>今回の実務的な変化は、Prompt Cachingが「効くかもしれない最適化」ではなく、設計・監視・原因特定まで一連で回しやすくなったことです。OpenAIは、30分ウィンドウ、explicit cache breakpoints、Prompt Caching Dashboard、diagnostics toolを示しています（同社によると）。そのため、採用判断は機能の有無ではなく、自社ワークロードがその前提に合うかで決めやすくなりました。</p>
+<ul>
+<li><strong>30分ウィンドウ</strong>内に再利用される共有プレフィックスが割引対象です。</li>
+<li>最大90%割引は、長いプロンプトを書くことではなく、同じ前半を近い時間帯に繰り返す設計で狙います。</li>
+<li><strong>breakpoints</strong>、<strong>Dashboard</strong>、<strong>diagnostics</strong>があるため、ヒット率低下の監視と修正がしやすくなります。</li>
+</ul>
+<p><img src="/img/bd74fa2947147aa2.jpg" alt="GPT-6のPrompt Caching強化で何が変わる？ 30分窓・breakpoints・diagnosticsでエージェントコストを下げる実務判断 の図"></p><h2>GPT-6のPrompt Caching強化で何が変わったのか</h2>
+<p>OpenAIは2026年9月22日公開の一次情報「Better prompt caching for GPT-6」で、GPT-6向けPrompt Cachingを改善し、デフォルトで高いキャッシュヒット率を実現しやすくしたと説明しています（同社によると）。また、共有コンテキストの再利用により、キャッシュされた入力トークンへ最大90%の割引を提供するとしています（同社によると）。</p>
+<p>この変更で重要なのは、割引の前提が「30分のウィンドウ内に再利用される適格な共有プレフィックス」であることです（同社によると）。つまり、ただ長文のシステムプロンプトを置くだけでは不十分で、同じ前半を短時間に繰り返す運用であるかが採用判断の中心になります。</p>
+<p>そのため、本稿での判断軸は単純です。自社の処理が「固定しやすい前半」を持つか、しかもそれが30分内に再利用されるか。この2点を満たすなら採用候補、満たさないなら保留または限定検証が基本線です。</p>
+<h2>30分窓は何を意味するか</h2>
+<p>OpenAIは、30分ウィンドウ内で再利用される共有プレフィックスにキャッシュ割引を適用すると述べています（同社によると）。ここで見るべきは、1回あたりの入力長そのものではなく、どの部分が複数リクエストで繰り返されるかです。</p>
+<p>たとえば、社内規程を毎回参照する判定エージェント、共通の出力スキーマに抽出する処理、同一ツール群を使う多段ワークフローでは、前半の固定部が太くなりやすく、30分内に同じ処理が集中するなら相性が良いと言えます。</p>
+<p>反対に、案件ごとに冒頭の指示やツールセットが大きく変わる処理、数時間おきにしか同じ前半が現れない処理では、30分窓の恩恵を受けにくくなります。本稿では、そうした処理はまず計測を優先し、全体採用より限定検証を勧めます。</p>
+<h2>何を固定するとキャッシュが効くのか</h2>
+<p>OpenAIは、エージェントが連続するAPIリクエストで以前のターンと同じ指示、ツール定義、コンテキストを繰り返し含めがちだと説明しています（同社によると）。この繰り返し部分が再利用されることで、応答時間とコストの改善を狙う考え方です。</p>
+<p>実務で固定対象になりやすいのは、役割定義、出力ルール、禁止事項、共通ポリシー、参照資料、ツール定義、JSONスキーマです。ユーザー入力や最新データより前にある部分ほど、キャッシュの成否に与える影響が大きくなります。</p>
+<p>ここでの判断は「長く書くか」ではありません。同じ固定文を、短時間に、安定した順序で繰り返せるかが重要です。したがって、導入を前向きにできるのは、前半を標準化しやすい運用です。標準化できないなら、採用しても期待ほどの効果は出にくいと見るべきです。</p>
+<h2>キャッシュミス（cache miss）の典型原因は何か</h2>
+<p>OpenAIは、予期しないミスの調査にdiagnostics toolを使い、モデル、ツール、設定、入力の変化が再利用を妨げたか比較できると述べています（同社によると）。提示例では、miss理由としてtools_changedが示されています。</p>
+<p>この点は実務で重要です。キャッシュが効かない原因は、モデル性能ではなく、アプリ側が固定プレフィックスを壊していることが多いからです。よくある要因は、ツール定義の順序変更、不要な注意書きの差し込み、スキーマの小修正、設定変更に伴う前半の再生成です。</p>
+<p>本稿の判断としては、missの主因が運用や実装で減らせるなら採用余地あり、減らせないなら保留です。つまり、キャッシュはモデルの問題というより、設計の一貫性の問題として扱う方が実務に合います。</p>
+<h2>breakpointsで固定部と可変部をどう分けるか</h2>
+<p>OpenAIは、どこまでを再利用するかを明示できるbreakpointsを提供すると説明しています（同社によると）。これにより、安定した文脈を前段に寄せ、変わりやすい情報を後段へ分離する設計がしやすくなります。</p>
+<p>たとえば、企業共通のコンプライアンス指示、出力スキーマ、ツール定義、システムルールを固定部として先頭に置き、その後に案件固有の入力、最新データ、途中結果を載せる構成は、Prompt Cachingと整合しやすい設計です。</p>
+<p>一方で、冒頭に実験用の注意書きを毎回差し込む、ツール一覧を都度生成する、スキーマ順序を毎回変える、といった実装ではbreakpointsの価値が薄れます。採用判断では、プロンプト境界を整理できる案件から着手するのが現実的です。</p>
+<h2>比較表：どの設計なら採用を前向きにできるか</h2>
+<p>Prompt Cachingは、GPT-6に機能が追加されたから自動で効くわけではありません。効果を出しやすい設計かどうかを、次の比較で見てください。</p>
+<table>
+<thead>
+<tr>
+<th>観点</th>
+<th>キャッシュが効きにくい設計</th>
+<th>GPT-6の機能を活かしやすい設計</th>
+<th>採用判断の見方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>30分窓</td>
+<td>再利用が数時間おき・日次バッチ中心</td>
+<td>30分内に同じ前半が繰り返される</td>
+<td>短時間で同一処理が集中するなら前向き</td>
+</tr>
+<tr>
+<td>ツール定義</td>
+<td>毎回生成・並び替え・差し替え</td>
+<td>定義・順序を固定し、<strong>allowed_tools</strong>で制御（同社によると）</td>
+<td>ツール配列を固定できるかが分岐点</td>
+</tr>
+<tr>
+<td>指示更新</td>
+<td>前段の固定指示を頻繁に書き換える</td>
+<td>末尾側の追記や更新で運用する</td>
+<td>固定部を壊さずに変更できるほど有利</td>
+</tr>
+<tr>
+<td>reasoning effort</td>
+<td>設定変更のたび全体を再構成</td>
+<td><strong>configuration_update</strong>活用で前段を維持（同社によると）</td>
+<td>設定可変でも前半維持なら採用余地あり</td>
+</tr>
+<tr>
+<td>可視化</td>
+<td>体感で判断し原因不明</td>
+<td>Dashboardでヒット率推移を監視（同社によると）</td>
+<td>監視体制がある案件ほど進めやすい</td>
+</tr>
+<tr>
+<td>原因究明</td>
+<td>ログを見てもなぜ効かないか不明</td>
+<td>diagnosticsで差分要因を特定（同社によると）</td>
+<td>改善担当を置けるか確認</td>
+</tr>
+<tr>
+<td>境界設計</td>
+<td>固定部と可変部が混在</td>
+<td>breakpointsで境界を明示（同社によると）</td>
+<td>境界整理できる案件ほど着手しやすい</td>
+</tr>
+</tbody>
+</table>
+<h2>採用を推奨する条件と保留する条件</h2>
+<table>
+<thead>
+<tr>
+<th>採用を推奨する条件</th>
+<th>保留する条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<ul>
+<li>30分内に同一プレフィックスが高頻度で再利用される</li>
+<li>固定プレフィックスをbreakpoints前提で整理できる</li>
+<li>ツール定義の順序・名称・スキーマを安定化できる</li>
+<li>Dashboardでヒット率を継続監視できる</li>
+<li>diagnosticsでmiss原因を追う担当がいる</li>
+</ul>
+</td>
+<td>
+<ul>
+<li>案件ごとに冒頭指示とツール構成が大きく変わる</li>
+<li>再利用が30分窓に収まらず日次・長時間ジョブ中心</li>
+<li>SDKやミドルウェアが毎回前半を再構成している</li>
+<li>ヒット率やTTFRを測る計測基盤が未整備</li>
+<li>miss原因を潰すための改修余力がない</li>
+</ul>
+</td>
+</tr>
+</tbody>
+</table>
+<p>この2カラムで重要なのは、費用だけでなく運用体制も判断条件に入れることです。キャッシュは一度有効化して終わりではなく、変更のたびにヒット率が揺れるため、観測できない組織では効果を維持しにくいからです。</p>
+<h2>最小検証で見るべき4指標</h2>
+<p>以下は編集部提案です。OpenAIの一次情報にあるDashboardとdiagnosticsを、採用判断のための運用上の観測案へ落とし込みます。まず1〜2週間の最小検証で、次の4指標を確認します。</p>
+<ul>
+<li>(a) キャッシュヒット率推移：上昇または安定するなら採用前向き。変更のたびに落ちるなら設計見直し。</li>
+<li>(b) 平均TTFR（time to first response、最初の応答が始まるまでの時間）：短縮するなら待ち時間改善あり。改善しないならキャッシュ対象が小さい可能性。</li>
+<li>(c) 入力トークンに占める共有プレフィックス比率：高いほど効果余地あり。低いなら採用優先度は下がる。</li>
+<li>(d) diagnosticsが示すmiss reasonの内訳：一次情報の提示例であるtools_changedを件数・割合で追い、多い場合はツール定義の安定化を先に行います。</li>
+</ul>
+<p>この4点を見れば、採用、保留、設計変更のどこに進むべきかを比較的短期間で判断できます。特に、共有プレフィックス比率と30分内再利用の有無は、導入価値を決める中心指標です。</p>
+<h2>導入チェックリストを5ステップに並べ替える</h2>
+<p>一次情報に沿って実装順を最小化すると、確認項目は次の5ステップに整理できます。</p>
+<p>第1に、30分内再利用の有無をログで確認します。見る項目は、同一処理が何分間隔で繰り返されているか、前半テキストがどの程度共通かです。最小単位の変更は、同一フローのリクエストを分類して再利用間隔を可視化することです。</p>
+<p>第2に、共有プレフィックスを固定化します。役割、禁止事項、出力形式、共通参照、ツール定義を先頭側で標準化し、breakpointsで固定部と可変部の境界を決めます。最小変更は、前半のテンプレートを共通化することです。</p>
+<p>第3に、ツール定義を安定化します。OpenAIはallowed_toolsで利用可否を絞り、不要時も<strong>tool_choice=none</strong>を使う方針を示しています（同社によると）。最小変更は、ツール配列の並びや名称を固定することです。</p>
+<p>第4に、Dashboardでヒット率を監視します。見る項目は、キャッシュされる入力比率、ヒット率の推移、リリース前後の変化です。最小変更は、主要フローだけでも継続監視の対象に入れることです。</p>
+<p>第5に、miss時はdiagnosticsで差分を特定します。モデル、設定、ツール、入力のどこが変わったかを機械的に確認し、推測で原因を決めない運用にします。最小変更は、missが増えたフローに限定して差分調査手順を整えることです。</p>
+<h2>reasoning effort変更は採用の障害になるか</h2>
+<p>OpenAIは、GPT-6ではreasoning effortを変更してもキャッシュを壊さない方法として、末尾へのconfiguration_update追加を説明しています（同社によると）。これは、タスク難度に応じて設定を変えつつ、前半の固定部は維持したい運用にとって重要です。</p>
+<p>ただし、この利点は実装経路が前提どおりである場合に限られます。SDKラッパーやミドルウェアが毎回リクエスト全体を書き換えているなら、仕様上の利点を打ち消す可能性があります。そのため、設定変更があるから即保留ではなく、設定変更の実装方法を点検してから判断すべきです。</p>
+<h2>ツール定義はどう置くべきか</h2>
+<p>OpenAIは、ツール利用要件が変わる場合でも、ツール定義や順序を安定させ、呼び出し可能なものだけをallowed_toolsで絞る、あるいはツールが不要なら定義を消すのではなくtool_choice=noneにする、といったガイダンスを示しています（同社によると）。</p>
+<p>この考え方は、キャッシュ最適化では特に重要です。使わないなら削除する、機能フラグごとに並び替える、といった実装は一般的ですが、キャッシュ観点では不利になりやすいからです。採用を前向きにできるのは、定義を安定化し、運用で利用可否だけを絞れるチームです。</p>
+<p>反対に、案件ごとに毎回ツールレジストリ自体を組み直す運用では、tools_changed由来のmissが増えやすくなります。その場合は、先に設計を寄せるか、対象フローを限定するのが無難です。</p>
+<h2>Dashboardとdiagnosticsで何を管理するか</h2>
+<p>OpenAIは、キャッシュ状態を追跡するPrompt Caching Dashboardと、miss原因を調べるdiagnostics toolを提供すると説明しています（同社によると）。この2つがあることで、コスト最適化を単なる単価比較で終わらせず、ヒット率の変化をリリースや設定変更と結びつけて追いやすくなります。</p>
+<p>運用では、まずDashboardでヒット率低下を検知し、次にdiagnosticsで差分要因を見る流れが基本です。これにより、ツール追加なのか、指示変更なのか、設定変更なのかを切り分けやすくなります。</p>
+<p>したがって、採用可否は機能理解だけで決めず、監視と調査の担当を置けるかまで含めて判断すべきです。監視できない組織では、効果が出ても維持が難しいためです。</p>
+<h2>数値事例はどこまで期待してよいか</h2>
+<p>以下は、OpenAI記事に掲載された各社担当者のコメントを、本稿が判断材料として要約したものです。OpenAI自身の第三者ベンチマークではありません。</p>
+<ul>
+<li>Mario Rodriguez氏（GitHub Chief Product Officer）：GitHub Copilotでは、従来基準と比べて新規処理が必要なプロンプトトークン比率を50%以上減らしたと説明しています。</li>
+<li>Bin Fan氏（Manus Agent Team Lead）：1週間未満でキャッシュヒット率が約85%から継続的に90%超へ改善したと説明しています。</li>
+<li>Eugene Mikhantyev氏（Strawberry Browser AI Engineer）：評価上のヒット率が83%から91%へ上がり、推論コストが36%下がったと説明しています。</li>
+</ul>
+<p>いずれもOpenAI記事に掲載された当事者コメントの要約です。固定プレフィックス比率、30分内再利用頻度、ツール変動、実装方式で結果は変わるため、本稿では数値を自社の期待値として扱いません。</p>
+<p><mark><strong>自社での再現性確認が先</strong></mark>です。共有プレフィックス比率と再利用間隔を自社ログで確認し、同じ条件を再現できる場合だけ採用判断へ進めます。</p>
+<h2>FAQ</h2>
+<p>Q1. Prompt Cachingは、単にプロンプトを短くすることと同じですか？<br />違います。一次情報での中心は、同一プレフィックスの再利用です。短文化は別の最適化で、Prompt Cachingは繰り返し構造を持つ処理で効きやすいと考えるべきです（同社によると）。</p>
+<p>Q2. 30分を超える処理では使う意味がありませんか？<br />OpenAIが明示しているのは30分ウィンドウ内の適格な共有プレフィックスへの割引です（同社によると）。30分窓外の扱いは一次情報で十分には示されていないため、自社計測が必要です。</p>
+<p>Q3. ツールを増やす予定ですが、採用は保留すべきですか？<br />増やすこと自体より、定義や順序を安定化できるかが重要です。OpenAIはallowed_toolsやtool_choice=noneの活用を示しているため、定義固定で運用制御できるなら採用余地があります（同社によると）。</p>
+<p>Q4. 何から試すのが最短ですか？<br />最初は、30分内再利用の有無と共有プレフィックス比率をログで確認し、その後にbreakpointsで境界整理、Dashboard監視、diagnostics調査の順で進めるのが最小改修です。</p>
+<p>Q5. reasoning effortをタスクごとに変えると無効になりますか？<br />OpenAIはconfiguration_updateによる調整を説明しています（同社によると）。ただし、SDKや中間層が前半まで書き換えていないかは別途確認が必要です。</p>
+<h2>出典・確認日・検証範囲</h2>
+<p>一次情報：OpenAI, Better prompt caching for GPT-6（2026-09-22公開）<br /><a href="https://openai.com/index/better-prompt-caching-for-gpt-6" target="_blank" rel="noopener">https://openai.com/index/better-prompt-caching-for-gpt-6</a></p>
+<p>確認日：2026-09-23<br />一次情報 snapshot_sha256：ce5e591a70283d392bc3b436db5e401fcb9eae4c2b260fbcfaaca5ccab2e5207</p>
+<p>Claimと一次情報の対応：</p>
+<ul>
+<li>C1：導入部。原文回帰点は “reducing response times and giving developers discounts of up to 90% on cached input tokens”。共有コンテキスト再利用と最大90%割引の説明に対応します。</li>
+<li>C2：導入部。原文回帰点は “eligible shared prefixes reused within a 30-minute window”。30分窓と高いヒット率の説明に対応します。</li>
+<li>C3：見出し “Monitor caching and diagnose cache misses”。原文回帰点は “Prompt Caching Dashboard” と “prompt caching diagnostics tool”。可視化と原因診断の説明に対応します。</li>
+<li>C4：見出し “Optimize caching for your application”。原文回帰点は “Explicit cache breakpoints let you choose which prompt prefixes to reuse.”。configuration_update、allowed_tools、tool_choice=noneの説明も同節にあります。</li>
+<li>C5：記事内の掲載コメント。回帰点はMario Rodriguez氏、Bin Fan氏、Eugene Mikhantyev氏の氏名・役職付きコメントです。本文では必要最小限の要約だけを掲載しています。</li>
+<li>C6：採用条件はC2〜C4を実務判断へ変換した編集部分析です。</li>
+<li>C7：保留条件はC2〜C4の反対条件を整理した編集部分析です。</li>
+<li>C8：4指標はC2・C3と、GitHub掲載コメントの “faster time to first response” を観測案へ変換した編集部提案で、公式KPIではありません。</li>
+<li>C9：5ステップ導入順はC3・C4を実装順へ変換した編集部分析です。</li>
+</ul>
+<p>検証範囲：公開一次情報に記載された機能説明、用語、提示された掲載コメントと数値。</p>
+<p>未検証範囲：第三者による効果検証、各社コメントの再現、料金適用条件の詳細な網羅、特定SDKや実装での挙動差、30分窓外の内部挙動。</p>
+</article><p><a href="/">← Miraigent AI ニュース のトップへ</a></p></main><footer class="site">© 2026 Miraigent AI ニュース</footer></body></html>

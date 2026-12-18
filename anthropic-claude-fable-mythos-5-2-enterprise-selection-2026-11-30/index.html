@@ -1,0 +1,97 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Fable 5.2とMythos 5.2をどう使い分ける？料金・提供条件・評価の読み方 | Miraigent AI ニュース</title><meta name="description" content="Fable 5.2は安全策付きで一般利用向け、Mythos 5.2の直接利用は検証プログラム経由です。EnterpriseのClaude Security経由の利用とFast modeの提供条件を分け、価格や性能値を読む際の注意点をまとめます。"><link rel="canonical" href="https://miraigent.jp/anthropic-claude-fable-mythos-5-2-enterprise-selection-2026-11-30/">
+<meta property="og:type" content="article"><meta property="og:title" content="Claude Fable 5.2とMythos 5.2をどう使い分ける？料金・提供条件・評価の読み方 | Miraigent AI ニュース"><meta property="og:url" content="https://miraigent.jp/anthropic-claude-fable-mythos-5-2-enterprise-selection-2026-11-30/"><meta property="og:site_name" content="Miraigent AI ニュース">
+<style>:root{--fg:#1b1f24;--bg:#fff;--link:#0b57d0;--hd:#0f172a;--hdfg:#fff;--nt:#eef2ff;--ac:#0b57d0;--h2bg:#f3f6fb;--bd:#e2e8f0;--card:#fff}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.85;color:var(--fg);background:var(--bg)}
+a{color:var(--link)}header.site{background:var(--hd);color:var(--hdfg);padding:14px 16px}header.site a{color:var(--hdfg);text-decoration:none;font-weight:700;font-size:1.2rem}
+header.site p{margin:2px 0 0;font-size:.8rem;opacity:.8}.notice{background:var(--nt);color:var(--fg);font-size:.8rem;padding:8px 16px;text-align:center}
+main{max-width:820px;margin:0 auto;padding:20px 16px 40px}article img{max-width:100%;height:auto}article iframe{max-width:100%}
+h1{font-size:1.6rem;line-height:1.4;margin:.2em 0 .3em}.date{font-size:.85rem;opacity:.7;margin-bottom:1.2em}
+article h2{border-left:5px solid var(--ac);padding:.3em .6em;background:var(--h2bg);font-size:1.3rem;margin-top:2em}
+article table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}article td,article th{border:1px solid var(--bd);padding:6px}
+.cards{list-style:none;padding:0;margin:0;display:grid;gap:14px}.cards li{border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--card)}
+.cards a{display:flex;gap:12px;text-decoration:none;color:inherit;padding:10px}.cards img{width:120px;height:80px;object-fit:cover;flex:none;border-radius:4px}
+.cards .t{font-weight:700;line-height:1.5}.cards .d{font-size:.8rem;opacity:.7}.pager{display:flex;justify-content:space-between;margin-top:24px}
+footer.site{border-top:1px solid var(--bd);padding:20px 16px;text-align:center;font-size:.8rem;opacity:.8}</style></head><body>
+<header class="site"><a href="/">Miraigent AI ニュース</a><p>海外の AI ニュースを、日本の仕事目線で読み解く</p></header><div class="notice">現在サイトを復旧中のため、一部の画像やページを表示できない場合があります。</div>
+<main><article><h1>Claude Fable 5.2とMythos 5.2をどう使い分ける？料金・提供条件・評価の読み方</h1><div class="date">2026-11-30</div><p class="answer"><strong>先に結論</strong><br />通常のコーディングや知識業務では、AnthropicはClaude Opus 5.5を起点にし、仕事の範囲や複雑さに応じてFable 5.2やMythos 5.2を検討するよう勧めています。FableとMythosは同じ基盤モデルという説明ですが、Fableは安全策付きで一般利用向け、Mythosの直接利用はCyber Verification ProgramまたはLife Sciences Verification Programを通じた申請制です。Claude Enterpriseの顧客はCyber Verification Programに参加していなくても、Claude Securityの脆弱性スキャンを通じてMythos 5.2の能力を利用できます。MythosのFast modeはVerification Programsに参加する組織に限られます。<mark><strong>まずモデルの順位ではなく、使える範囲と自社業務での再現性を確かめます</strong></mark>。</p>
+<section class="gab-diagram" role="group" aria-label="通常業務はOpus 5.5から評価し、Mythos 5.2の直接利用申請とEnterprise向けClaude Security経由の利用を区別してから、品質・費用・確認工数を同条件で比較する流れ。Fast modeの対象経路と参加条件は本文で確認する。" style="box-sizing:border-box;width:auto;max-width:100%;margin:28px 0;padding:22px;background:#0b352d;color:#fff">
+<p style="color:#f1b4d4">GLOBAL AI BRIEF ・ PROCESS</p>
+<h3 style="color:#fff!important">Fable 5.2/Mythos 5.2を検討する順序</h3>
+<ol style="margin:0;padding:0">
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #8fb7aa"><span style="display:block;color:#f1b4d4">STEP 01</span><strong style="display:block;color:#fff!important">安全境界を定める</strong><span style="display:block;color:#dce9e4">情報・承認先</span></li>
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #8fb7aa"><span style="display:block;color:#f1b4d4">STEP 02</span><strong style="display:block;color:#fff!important">通常の知識業務</strong><span style="display:block;color:#dce9e4">Opus 5.5を評価</span></li>
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #8fb7aa"><span style="display:block;color:#f1b4d4">STEP 03</span><strong style="display:block;color:#fff!important">高度な技術業務</strong><span style="display:block;color:#dce9e4">Fable 5.2を比較</span><span style="display:block;color:#dce9e4">Mythos直接利用</span><span style="display:block;color:#dce9e4">は申請制</span></li>
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #ee5aa7"><span style="display:block;color:#f1b4d4">STEP 04</span><strong style="display:block;color:#fff!important">同じ条件で比較</strong><span style="display:block;color:#dce9e4">品質・費用</span><span style="display:block;color:#dce9e4">確認工数を測る</span></li>
+</ol>
+</section>
+<p><img src="/img/3ab9ec4d032c1342.jpg" alt="Claude Fable 5.2とMythos 5.2をどう使い分ける？料金・提供条件・評価の読み方 の図"></p><h2 style="overflow-wrap:anywhere">通常のコーディング・知識業務はOpus 5.5から始める</h2>
+<p>Anthropicは11月9日、Claude Fable 5.2とClaude Mythos 5.2を発表しました。どちらも高度な技術課題を扱うモデルとして紹介されていますが、発表文はすべての業務で新モデルへ移行するよう勧めているわけではありません。通常のコーディングや知識業務では、同社はClaude Opus 5.5を「日常業務の起点」として挙げています。</p>
+<p>同社の推奨はまず普段の業務をOpus 5.5で試し、より大きな範囲や複雑な技術課題がある場合にFableまたはMythosへ切り替え、軽い業務ではClaude Sonnet 5.5やClaude Haiku 5.5を選ぶというものです。これはAnthropic自身の選択ガイドであり、当方が各モデルを同じ入力で比較した結果ではありません。</p>
+<p>企業の導入担当者にとって重要なのは、モデル名を先に決めることではなく、どの作業を高性能モデルへ渡すと価値が出るかを区別することです。コードの修正、仕様の読み解き、設計上の判断など、代表的な作業をいくつか選び、現在の手順でかかる時間と確認範囲を先に記録します。</p>
+<h2 style="overflow-wrap:anywhere">FableとMythosは同じ基盤、利用条件が異なる</h2>
+<p>Anthropicは<mark><strong>FableとMythosを同じ基盤モデルと説明</strong></mark>し、サイバーセキュリティと生物学への安全策、アクセス条件を分けています。Fable 5.2はこれらの安全策を備えたうえで一般利用向けに提供し、Amazon Web Services、Google Cloud、Microsoft Azureを含む全プラットフォームで利用できるとしています。Mythos 5.2の直接利用は、サイバーセキュリティまたは生物医学研究で有益な利用を目指す組織を対象に、Cyber Verification ProgramまたはLife Sciences Verification Program経由で申請を受け付けると説明しています。別経路として、Claude Enterpriseの顧客はCyber Verification Programに参加していなくても、Claude Securityの脆弱性スキャンを通じてMythos 5.2の能力を利用できます。</p>
+<p>この違いを「別々の性能グレード」とだけ読むと、利用できる人や用途の条件を見落とします。発表文が示すのは、同じ基盤を持つFableとMythosで、安全策と提供経路を分けているという点です。実際の社内導入ではモデルの評価と同じくらい、誰が利用できるか、どの業務で使うか、出力を誰が確認するかを決めておく必要があります。</p>
+<p>Mythosの申請対象に近いテーマを扱う場合も、申請できることと利用が認められることは同じではありません。審査条件、対象地域、契約上の要件は今回確認した発表文だけでは分かりません。日本から利用できるか、社内のデータを入力できるか、契約のどの範囲に適用されるかは、個別の公式条件を別途確かめる必要があります。</p>
+<h2 style="overflow-wrap:anywhere">料金は入力と出力を分けて読む</h2>
+<p>発表記事に記載された料金は、通常モードで入力100万tokenあたり8米ドル、出力100万tokenあたり40米ドルです。任意のfast modeでは入力100万tokenあたり16米ドル、出力100万tokenあたり80米ドルとされています。<strong>入力と出力の単価が異なるため</strong>、ひとつの「モデル価格」へまとめず、業務ごとの入力・出力の量を分けて見積もります。</p>
+<table>
+<thead>
+<tr>
+<th>発表上のモード</th>
+<th>入力100万tokenあたり</th>
+<th>出力100万tokenあたり</th>
+<th>同社の説明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>通常</td>
+<td>8米ドル</td>
+<td>40米ドル</td>
+<td>Fable 5.2 / Mythos 5.2の掲載単価</td>
+</tr>
+<tr>
+<td>Fast mode</td>
+<td>16米ドル</td>
+<td>80米ドル</td>
+<td>token生成を最大2.5倍速める任意モード</td>
+</tr>
+</tbody>
+</table>
+<p>価格はAnthropicの発表本文にあるtoken単価です。円換算、税、請求経路、契約ごとの適用条件はこの確認範囲に含めていません。また、Fast modeは速度の選択肢として紹介されていますが、すべてのリクエストが常に同じ倍率で速くなるとは書かれていません。料金と応答時間の両方を、実際の利用条件で確認する必要があります。</p>
+<p>AnthropicはFable 5.2とMythos 5.2のFast modeを、Claude Code、Claude Platform、Google Cloud上のClaude Models（Anthropic管理・Google管理の両方）、Microsoft Foundry（Anthropicがホストする経路）で提供するとしています。Fableの通常利用の提供先とは区別して確認します。ただし、Mythos 5.2のFast modeを利用できるのはVerification Programsに参加する組織に限られます。</p>
+<p>費用比較ではtoken単価に加えて人の確認時間も記録します。安価なモデルでも修正や再確認が多ければ、業務全体の負担は小さくならないことがあります。逆に、速度が上がっても、誤りを見つけるための確認工程を削れない業務では、短縮分がそのまま運用時間の削減になるとは限りません。</p>
+<h2 style="overflow-wrap:anywhere">「最大30%高速」は自社タスクで確かめる</h2>
+<p>Anthropicは、Fable 5.2とMythos 5.2が前世代の5.1より最大30%速いと説明しています。また、fast modeではtoken生成を最大2.5倍速めるとしています。<strong>いずれも同社が発表した最大値</strong>であり、すべての依頼で再現される保証値でも、当方が計測した結果でもありません。</p>
+<p>企業側の検証では発表の数値をそのまま自社の削減効果へ置き換えず、実際に使う業務と入力条件をそろえます。たとえば同じ種類のコード修正や文書分析を複数件用意し、現在のモデルと候補モデルへ同じ前提で依頼します。出力時間だけでなく、正確さ、必要な修正、担当者が確認する時間も記録します。</p>
+<p>ベンチマークや速度の違いは、試す候補を絞る材料にはなります。一方、社内のデータ形式、用語、レビュー規則を含む業務で同じ結果になるかは、発表の評価だけでは分かりません。検証結果は「自社のこの業務・この入力・この期間」の範囲にとどめ、全社に同じ効果が出ると広げないことが大切です。</p>
+<h2 style="overflow-wrap:anywhere">ベンチマークは測定条件と発表者を確認する</h2>
+<p>Anthropicの発表記事には、コーディング、検索、科学研究、サイバーセキュリティ、コンピューター操作など複数の評価が掲載されています。ひとつの点数でモデル全体の優劣を決めるのではなく、どの評価が自社の作業に近いかを見ます。コーディングの評価と、一般的な事務文書の作成、社内規程への適合は同じ能力を測っているとは限りません。</p>
+<p>また、表の数値にはモデルバージョン、評価時の設定や対象の違いが含まれます。本文では一部の評価について、利用可能な最大effortや特定の評価セットが明記されています。<strong>条件をそろえずに数値だけ横並びにすると</strong>、異なる測定を同じ尺度のように扱うおそれがあります。</p>
+<p>今回確認したのはAnthropicの公式記事本文と、公式Newsroomに表示された発表日です。発表に含まれる評価結果は<mark><strong>Anthropicが報告したものとして扱い</strong></mark>、第三者が独立に再現した結果とは区別しています。評価方法の詳細は記事からリンクされたSystem Cardにありますが、本稿ではその本文を調査対象に含めていません。</p>
+<h2 style="overflow-wrap:anywhere">企業の評価では品質・費用・確認工数を同時に見る</h2>
+<p>小さく始めるなら、業務ごとに「入力」「期待する出力」「人が確認する点」を先に決めます。そのうえで、現在の方法と候補モデルを同じ条件で試し、<strong>回答の正確さ、修正の回数、処理にかかる時間</strong>、担当者が見落としを探す時間を並べます。ここでいう評価項目は発表で測定された数値ではなく、企業側が自社の業務に合わせて用意する検証設計です。</p>
+<p>モデルの出力に誤りがあった場合は、内容の重大さも分けて記録します。誤字の修正と、顧客へ送る回答や契約条件の誤認では、必要な確認者と停止条件が異なります。レビューが必要な仕事では、モデルの性能が高く見えても、<strong>担当者による最終確認を外す理由にはなりません</strong>。</p>
+<p>比較の結論は「Fableが一番よい」のような順位ではなく、対象業務と条件を添えて残します。たとえば、ある形式のコード修正では候補モデルを使うが、社内規程や顧客情報を含む作業は別の承認が必要、といった判断です。結果を更新するときに同じ評価を再現できるよう、入力の種類、採点基準、モデルバージョン、評価日を一緒に記録します。</p>
+<h2 style="overflow-wrap:anywhere">利用範囲・承認者・停止条件を先に決める</h2>
+<p>高性能モデルの利用を検討する場合、モデルの選定と同時に、入力してよい情報、出力の利用先、承認が必要な作業を決めます。特に顧客情報、秘密情報、契約、支払い、公開文面などを含む作業は、担当者が確認する範囲と、AIへ渡さない情報を明確にします。これはFable/Mythos固有の仕様を述べるものではなく、企業がモデルを評価する際の運用上の提案です。</p>
+<p>一つの作業を自動で進めるかどうかも、モデル名だけでは決まりません。たとえば、下書きの作成は候補にできても、外部送信や本番環境の変更は担当者の承認後に行う、といった線引きが必要です。異常な出力が出たときに誰へ戻すか、評価から外す条件は何かも試験前に定めます。</p>
+<p>この準備がないまま最上位モデルを導入すると、モデルの評価値が高くても、現場が使える仕事が狭いままになる可能性があります。先に業務の判断・例外・記録・承認先を整理し、どの範囲だけ自動化できるかを区切ると、モデル差と業務設計の差を混同しにくくなります。</p>
+<h2 style="overflow-wrap:anywhere">Mythosは申請対象の用途と分けて扱う</h2>
+<p>AnthropicはMythos 5.2を同社のサイバーセキュリティ分野で最も高性能なモデルと説明し、直接のモデルアクセスはCyber Verification Programを通じて提供するとしています。Claude Enterpriseの顧客はCyber Verification Programに参加していなくてもClaude Securityにアクセスでき、同製品はMythos 5.2を含む同社の最も高性能なモデルでコードベースの脆弱性をスキャンすると説明しています。生物医学研究の有益な用途についてもLife Sciences Verification Programで申請を受け付けると記載しています。発表ではモデルの能力説明と利用資格が併記されています。</p>
+<p>サイバーセキュリティや生物医学の業務では、技術的な試験に加えて、用途の妥当性、扱う情報、結果の確認者を分けて検討します。今回の記事では脆弱性の再現方法や生物学上の設計手順は扱いません。発表された能力を根拠に、すべての利用者が同じアクセスを得られるとは解釈しません。</p>
+<h2 style="overflow-wrap:anywhere">よくある質問</h2>
+<h3>Fable 5.2とMythos 5.2は別々の基盤モデルですか？</h3>
+<p>Anthropicは同じ基盤モデルと説明しています。一方、Fableの安全策付きの一般利用と、Mythosの検証プログラム経由の直接利用では提供条件が異なります。</p>
+<h3>Mythos 5.2は誰でも使えますか？</h3>
+<p>すべての利用者に向けた一般公開とは説明されていません。直接利用は、サイバーセキュリティまたは生物医学研究の有益な用途について、対応するVerification Programから申請できます。別経路としてClaude Enterpriseの顧客はCyber Verification Programに参加していなくてもClaude Securityへアクセスできます。同製品はMythos 5.2を含むモデルでコードベースの脆弱性をスキャンする製品として説明されています。申請条件や日本からの利用可否は、今回の確認範囲では分かりません。</p>
+<h3>発表にある料金はいくらですか？</h3>
+<p>記事掲載単価は通常モードで入力100万tokenあたり8米ドル、出力100万tokenあたり40米ドルです。Fast modeは入力16米ドル、出力80米ドルです。為替、税、契約ごとの条件は別途確認が必要です。</p>
+<h3>ベンチマークで上位なら自社でも最適ですか？</h3>
+<p>そうとは限りません。発表値はAnthropicが示した評価結果です。自社の入力、期待品質、確認工数、情報の扱いを含めて比較してから採用を判断します。</p>
+<h3>Claudeの別モデルに関する関連記事はありますか？</h3>
+<p>Claude Sonnet 5.5をAmazon Bedrockで利用する条件を扱った<a href="/claude-sonnet-5-5-bedrock-jp-analysis-2026-09/">関連記事</a>があります。モデル名や提供経路が異なるため、本稿のFable/Mythosの条件とは分けて確認してください。</p>
+<h2 style="overflow-wrap:anywhere">出典と確認範囲</h2>
+<p>Anthropicの<a href="https://www.anthropic.com/claude-fable-and-mythos-5-2">公式発表</a>と、公式Newsroomの2026年11月9日付の一覧表示を確認しました。公式発表の料金・性能・安全性・提供条件は同社の説明として紹介しています。本文の分析は発表内容を日本企業のモデル選定に当てはめるための編集上の見方です。</p>
+<p>確認日は2026年11月30日です。モデルの実測、第三者による独立評価、System Cardの詳細、日本国内の提供状況、契約別料金、為替・税は未検証です。利用条件や価格が変わった場合は、Anthropicの最新公式情報を再確認してください。</p>
+</article><p><a href="/">← Miraigent AI ニュース のトップへ</a></p></main><footer class="site">© 2026 Miraigent AI ニュース</footer></body></html>

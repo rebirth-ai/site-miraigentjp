@@ -1,0 +1,136 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gemini APIのTool Retrieval：大量のツールを使うエージェントで、いつ遅延読み込みを選ぶか | Miraigent AI ニュース</title><meta name="description" content="GoogleのGemini APIで、エージェントが数多くのツール定義を毎回読み込まずに済む仕組みがプレビューに。遅延スキーマの動き、検索方式の選択、トークン課金の損益条件を整理し、日本企業が権限と応答時間を含めて試す際の判断材料を解説します。"><link rel="canonical" href="https://miraigent.jp/google-gemini-api-tool-retrieval-deferred-schemas-analysis-2026-11/">
+<meta property="og:type" content="article"><meta property="og:title" content="Gemini APIのTool Retrieval：大量のツールを使うエージェントで、いつ遅延読み込みを選ぶか | Miraigent AI ニュース"><meta property="og:url" content="https://miraigent.jp/google-gemini-api-tool-retrieval-deferred-schemas-analysis-2026-11/"><meta property="og:site_name" content="Miraigent AI ニュース">
+<style>:root{--fg:#1b1f24;--bg:#fff;--link:#0b57d0;--hd:#0f172a;--hdfg:#fff;--nt:#eef2ff;--ac:#0b57d0;--h2bg:#f3f6fb;--bd:#e2e8f0;--card:#fff}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.85;color:var(--fg);background:var(--bg)}
+a{color:var(--link)}header.site{background:var(--hd);color:var(--hdfg);padding:14px 16px}header.site a{color:var(--hdfg);text-decoration:none;font-weight:700;font-size:1.2rem}
+header.site p{margin:2px 0 0;font-size:.8rem;opacity:.8}.notice{background:var(--nt);color:var(--fg);font-size:.8rem;padding:8px 16px;text-align:center}
+main{max-width:820px;margin:0 auto;padding:20px 16px 40px}article img{max-width:100%;height:auto}article iframe{max-width:100%}
+h1{font-size:1.6rem;line-height:1.4;margin:.2em 0 .3em}.date{font-size:.85rem;opacity:.7;margin-bottom:1.2em}
+article h2{border-left:5px solid var(--ac);padding:.3em .6em;background:var(--h2bg);font-size:1.3rem;margin-top:2em}
+article table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}article td,article th{border:1px solid var(--bd);padding:6px}
+.cards{list-style:none;padding:0;margin:0;display:grid;gap:14px}.cards li{border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--card)}
+.cards a{display:flex;gap:12px;text-decoration:none;color:inherit;padding:10px}.cards img{width:120px;height:80px;object-fit:cover;flex:none;border-radius:4px}
+.cards .t{font-weight:700;line-height:1.5}.cards .d{font-size:.8rem;opacity:.7}.pager{display:flex;justify-content:space-between;margin-top:24px}
+footer.site{border-top:1px solid var(--bd);padding:20px 16px;text-align:center;font-size:.8rem;opacity:.8}</style></head><body>
+<header class="site"><a href="/">Miraigent AI ニュース</a><p>海外の AI ニュースを、日本の仕事目線で読み解く</p></header><div class="notice">現在サイトを復旧中のため、一部の画像やページを表示できない場合があります。</div>
+<main><article><h1>Gemini APIのTool Retrieval：大量のツールを使うエージェントで、いつ遅延読み込みを選ぶか</h1><div class="date">2026-11-22</div><p class="answer"><strong>先に結論</strong><br />ツールの数が多く、1回の仕事で実際に使うスキーマが一部に限られるなら、Gemini APIのTool Retrievalは検証候補になります。Googleによると、遅延対象のツールは名前と説明をモデルに見せたまま、パラメータスキーマを必要になるまでコンテキストへ入れません。ただし、<mark><strong>トークン削減は、読み込まないスキーマの量が検索機能の固定負荷を上回る場合に限られる</strong></mark>ため、ツール数だけで採用を決めず、自社の呼び出し分布と課金を測る必要があります。</p>
+<section class="gab-diagram" role="group" aria-label="全スキーマ事前送信、API内で検索するサーバー側Tool Retrieval、独自検索と追加往復を使うクライアント側Tool Retrievalを比較する図。" style="box-sizing:border-box;width:auto;max-width:100%;margin:28px 0;padding:22px;background:#0b352d;color:#fff">
+<p style="color:#f1b4d4">GLOBAL AI BRIEF ・ COMPARISON</p>
+<h3 style="color:#fff!important">全スキーマ事前送信、サーバー側検索、クライアント側検索は、何を初期入力へ載せ、どこで追加処理が生じるか？</h3>
+<ol style="margin:0;padding:0">
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #8fb7aa"><span style="display:block;color:#f1b4d4">STEP 01</span><strong style="display:block;color:#fff!important">全スキーマを事前送信</strong><span style="display:block;color:#dce9e4">毎回すべての引数定義を入力</span></li>
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #8fb7aa"><span style="display:block;color:#f1b4d4">STEP 02</span><strong style="display:block;color:#fff!important">サーバー側Tool Retrieval</strong><span style="display:block;color:#dce9e4">名前・説明を先に提示</span><span style="display:block;color:#dce9e4">API内で必要なスキーマを取得</span></li>
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #8fb7aa"><span style="display:block;color:#f1b4d4">STEP 03</span><strong style="display:block;color:#fff!important">クライアント側Tool Retrieval</strong><span style="display:block;color:#dce9e4">自社検索・権限フィルター</span><span style="display:block;color:#dce9e4">検索ごとに追加往復</span></li>
+<li style="list-style:none;background:#123f36;color:#fff;padding:16px;margin:10px 0;border-left:4px solid #ee5aa7"><span style="display:block;color:#f1b4d4">STEP 04</span><strong style="display:block;color:#fff!important">費用と品質を実測</strong><span style="display:block;color:#dce9e4">未使用スキーマ削減と固定負荷を比較</span><span style="display:block;color:#dce9e4">選択正確さ・遅延・権限も確認</span></li>
+</ol>
+</section>
+<p>Googleは2026年11月19日、Gemini APIのInteractions APIでTool Retrievalをプレビュー提供すると発表しました。これは多数の関数やMCPサーバーを使うエージェント向けに、ツールのパラメータスキーマを必要時に取り出す仕組みです。本稿では、何が遅延されるのか、検索から関数呼び出しまでどこで処理されるのか、そしてサーバー側とクライアント側のどちらを選ぶかを、同社の公開説明に基づいて整理します。</p>
+<p>ここでいう「ツール」とは、モデルが呼び出せる関数や外部サービスです。「スキーマ」は、関数に渡す引数の名前、型、必須項目などを記述する定義を指します。Tool Retrievalはツールそのものを実行する機能ではなく、モデルへ渡すツール定義を選び、呼び出しに必要な詳細を取り出す機能です。</p>
+<p><img src="/img/05afd488e0ceb52c.jpg" alt="Gemini APIのTool Retrieval：大量のツールを使うエージェントで、いつ遅延読み込みを選ぶか の図"></p><h2 style="overflow-wrap:anywhere">ツールが増えると、実行前の定義がコンテキストを占める</h2>
+<p>多くの業務エージェントは、検索、顧客管理、返金、在庫照会、文書作成など複数のツールを使います。従来の方式では、リクエストごとに全ツールのパラメータスキーマをモデルへ渡すため、実際には使わないツールの定義も入力に含まれます。Googleは、ツールライブラリが数十から数百に増えると、入力トークンの増加、遅延、候補数増加に伴うツール選択精度の低下が課題になると説明しています。</p>
+<p>Tool Retrievalでは、遅延対象に設定したツールの名前と説明は最初からモデルに見せ、詳細なパラメータスキーマだけを保留します。したがって、モデルは利用可能な機能の存在を把握しつつ、必要なツールを選んだ段階でその引数仕様を取得できます。<strong>名前・説明は初期コンテキストに残り、スキーマが遅延される</strong>という区別が、機能を理解するうえで重要です。</p>
+<p>Googleの例では、返金処理の関数issue_refundを遅延対象にし、tool_searchをリクエストへ加えています。注文IDと返金額を受け取るスキーマは初期コンテキストから外れますが、関数名と「注文を元の支払方法へ返金する」という説明はモデルから参照できます。よく使うツールは最初から読み込み、使用頻度が低い多数のツールを遅延させる構成も可能です。</p>
+<h2 style="overflow-wrap:anywhere">検索・スキーマ取得・関数呼び出しは同じリクエスト内で進む</h2>
+<p>サーバー側のTool Retrievalを使う場合、リクエストにtool_searchツールを加え、遅延させたい関数にdefer_loading: trueを設定します。モデルがツールを選ぶと、APIが名前を検索し、該当する完全なスキーマを読み込み、その後にモデルがfunction_callを出します。Googleによると、この検索、スキーマ取得、関数呼び出しは同じAPIリクエスト内で処理されます。</p>
+<p>ここで「同じリクエスト内」と「関数の実行」は別です。APIはモデルが選んだ関数と引数を返しますが、返金やデータ更新などの業務処理を実行するのは通常どおりクライアント側のコードです。アプリケーションはfunction_callを受け取り、既存の実行ロジックで処理し、その結果をfunction_resultとして返します。<strong>検索をAPI内でまとめても、外部システムへの書き込みが自動承認・自動実行されるわけではありません。</strong></p>
+<p>Interactionsのstepsにはtool_search_call、tool_search_result、function_callが順に記録されるとGoogleは説明しています。開発者は、モデルがどのツールを候補にし、検索で何を取得し、どの引数で呼び出そうとしたかを調査できます。ツール名や説明の誤りをデバッグする際に、最終応答だけでなく処理経路を確認できる設計です。</p>
+<p>サーバー側検索には、利用者ごとの権限フィルターや独自のツールレジストリーを検索する処理を組み込む説明はありません。アクセス範囲を利用者や部署ごとに変える必要がある場合は、クライアント側検索も比較対象になります。いずれの方式でも、ツールの説明文だけでアクセス制御を代用せず、実行時に権限を確認する責任はアプリケーション側に残ります。</p>
+<h2 style="overflow-wrap:anywhere">サーバー側とクライアント側は、往復数と検索制御で選ぶ</h2>
+<p>Tool Retrievalにはサーバー側とクライアント側の方式があります。サーバー側はGoogleのAPIが検索を実行するため、クライアント側で独自の索引を運用せずに済み、Googleの説明では追加の検索往復もありません。一方、クライアント側はtool_searchにexecution: clientを指定し、アプリケーション自身が検索を実行して候補スキーマをfunction_resultとして返します。</p>
+<p>クライアント側検索では、社内レジストリー、埋め込み検索、利用者別の権限フィルターなどを使えます。会話の途中で新たな連携先が追加された場合に、ツールを最初から宣言せず公開する使い方も説明されています。その代わり、検索を実行するアプリケーションとの追加往復が必要です。レイテンシだけでなく、検索基盤の保守、権限判定、監査ログも運用対象になります。</p>
+<p>また、MCPサーバーを接続する構成では、mcp_serverツールにdefer_loading: trueを設定すると、そのサーバーが公開するツールをオンデマンドで読み込めるとGoogleは説明しています。ツールごとに大量の定義を個別管理する手間を抑えられる可能性がありますが、接続先の権限や公開範囲をどのように統制するかは別に設計しなければなりません。</p>
+<table>
+<thead>
+<tr>
+<th>方式</th>
+<th>検索・読み込み</th>
+<th>追加の検索往復</th>
+<th>向いている条件</th>
+<th>確認事項</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全スキーマを事前送信</td>
+<td>全ツールのスキーマを初期入力に含める</td>
+<td>なし</td>
+<td>ツール数が少ない、または多くのツールを毎回使う</td>
+<td>不要な定義を含めてもトークンや遅延が許容範囲か</td>
+</tr>
+<tr>
+<td>Tool Retrieval・サーバー側</td>
+<td>名前と説明を提示し、必要なスキーマをAPI側で検索</td>
+<td>Googleの説明では同一リクエスト内</td>
+<td>大規模なツール群から使う候補が限られる</td>
+<td>実トラフィックでの検索結果、入力トークン、遅延</td>
+</tr>
+<tr>
+<td>Tool Retrieval・クライアント側</td>
+<td>自社の検索処理が一致するスキーマを返す</td>
+<td>検索ごとに追加往復</td>
+<td>独自レジストリーや利用者別権限を検索に反映する</td>
+<td>往復遅延、権限判定、検索基盤の保守</td>
+</tr>
+</tbody>
+</table>
+<p>この比較は、検索機能が常に既存方式より優れるという意味ではありません。少数の固定ツールを毎回使う処理では、スキーマを事前に与えるほうが単純です。逆に、ツールの候補が多く、通常のタスクで使うものが少数なら、不要なスキーマを避ける利点が見込めます。採用判断は「登録ツール数」ではなく、リクエストごとの読み込み量と実行特性で行います。</p>
+<h2 style="overflow-wrap:anywhere">トークン削減は「読まないスキーマ」が固定負荷を超えるかで決まる</h2>
+<p>Googleによると、Tool Retrievalには別料金はなく、通常のモデル料金で入力・出力トークンが課金されます。ただし、tool_searchを有効にすると小さな固定量の入力トークンが加わります。検索で読み込んだ各スキーマも、その後の会話では通常の入力として課金されます。したがって、スキーマを遅延しただけで必ず安くなるわけではありません。</p>
+<p>損益の見方は、検索機能の固定トークンと、実際に読み込んだスキーマの合計を、全スキーマ事前送信時の入力トークンと比べることです。たとえば、ひとつの会話で多数のスキーマを次々に必要とするなら、遅延しても最終的に多くを読み込み、削減幅が小さくなる可能性があります。反対に、大きなツール群のうち一部だけを使う会話が多ければ、未使用スキーマを送らない効果が出る余地があります。これは発表内容から導ける検証仮説であり、Googleは個別企業の削減率を示していません。</p>
+<p>さらに、読み込まれたスキーマは会話の残りで入力として課金されます。会話が長い場合、どのスキーマがどの時点で追加され、その後何ターン利用されるかも実測対象です。Googleは、遅延スキーマがプロンプトの冒頭から外れ、読み込まれた定義が後続ターンへ加わるため、prefix cachingとも相性がよいと説明しています。固定された先頭部分を再利用できる可能性はありますが、実際のキャッシュヒットや費用効果は自社の会話構造で確認する必要があります。</p>
+<p>最低限、同じ業務データとモデルで、全定義を事前送信する構成とTool Retrievalを有効にした構成を比較します。記録するのは、リクエストごとの入力トークン、読み込まれたスキーマ数、検索の追加時間、関数選択の正誤、完了率、総費用です。平均値だけでは一部の長い会話が隠れるため、利用頻度の高いタスクと、まれな複合タスクを分けて確認してください。</p>
+<h2 style="overflow-wrap:anywhere">日本企業の導入判断は、ツール規模より権限と失敗時の扱いから始める</h2>
+<p>導入前に、遅延対象にするツールと常時読み込むツールを業務単位で分けます。頻繁に使う、引数の誤りが高リスク、選択を外すと業務が止まるツールは、初期状態で提示する設計が適する場合があります。低頻度の連携先や多数の類似ツールは遅延候補ですが、名前と説明だけで正しいものを選べるかをテストしてください。</p>
+<p>次に、誰がどのツールを使えるかを検索段階と実行段階の双方で定めます。クライアント側の検索で許可済みツールだけを返す設計は可能ですが、検索結果だけを最終的な認可とみなすべきではありません。実行直前にユーザー、組織、対象データ、操作内容を検証し、返金や予算変更のような書き込みには承認を挟むなど、既存の業務統制を維持します。</p>
+<p>評価では、ツール選択の正確さだけでなく、意図しないツール呼び出し、引数の欠落・誤り、権限外候補の提示、検索不能時の挙動も記録します。Tool Retrievalはスキーマをオンデマンドで提供する仕組みであり、ツールの説明の曖昧さや業務ルールの不備を解消するものではありません。選択精度が落ちたときに、説明文の改善、初期読み込み対象の変更、検索の切り替えを行えるようにします。</p>
+<p>実務上の比較は、まず代表的なリクエストを集め、従来方式と遅延読み込み方式を同じ条件で動かすことです。初期コンテキストのサイズだけでなく、検索の成功率、追加時間、総トークン、業務完了率を並べます。コストが下がっても誤ったツール選択が増えるなら採用効果は限定的ですし、正確さを保っても追加往復で応答時間が許容範囲を超えるなら、対象ツールを絞るかサーバー側方式を優先する判断があり得ます。</p>
+<table>
+<thead>
+<tr>
+<th>判断軸</th>
+<th>試行を進める条件</th>
+<th>保留・別方式を考える条件</th>
+<th>試行で残す証拠</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ツール利用の偏り</td>
+<td>大きな候補群のうち、通常は一部だけを使う</td>
+<td>ほぼすべての定義を毎回必要とする</td>
+<td>リクエストごとのスキーマ読み込み数</td>
+</tr>
+<tr>
+<td>権限・検索制御</td>
+<td>検索対象と実行権限を別々に検証できる</td>
+<td>検索結果を認可の代わりに扱っている</td>
+<td>利用者別の候補・実行ログ</td>
+</tr>
+<tr>
+<td>遅延許容度</td>
+<td>検索を含む応答時間が業務要件内に収まる</td>
+<td>追加往復が許容されない、または実測未了</td>
+<td>方式別の応答時間と完了率</td>
+</tr>
+<tr>
+<td>課金効果</td>
+<td>未使用スキーマの削減が固定負荷を上回る</td>
+<td>読み込むスキーマが多く、削減が確認できない</td>
+<td>入力トークンと会話単位の総費用</td>
+</tr>
+</tbody>
+</table>
+<h2 style="overflow-wrap:anywhere">向かないケースと、今回の発表だけでは分からないこと</h2>
+<p>ツールの種類が少ない場合や、毎回ほぼ同じツール群を使う場合は、事前にスキーマを送る方法のほうが構成を理解しやすい可能性があります。低遅延が厳格に求められ、検索往復を避けられないクライアント側方式が要件に合わない場合も、サーバー側方式や事前送信方式を比べるべきです。クライアント側検索を選ぶなら、独自制御の利点が追加往復と運用負荷を正当化するか確認します。</p>
+<p>Googleの発表はプレビュー機能の仕組み、API設定例、課金上の扱いを説明していますが、具体的なトークン削減率、検索精度、遅延の実測値、上限値、全利用条件は示していません。発表にある「精度を保つ」という説明も、すべてのツール説明や業務での性能を独立に実証した結果ではありません。最新版のAPI仕様や提供条件は本稿の確認範囲では独立に検証していないため、実装前に公式ドキュメントで確認してください。</p>
+<p>また、Tool Retrievalが誤ったスキーマ選択を自動で防ぐこと、利用者ごとの権限を自動適用すること、関数の実行結果を保証することは、今回の発表からは確認できません。これらはアプリケーション側の権限管理、入力検証、承認フロー、エラー処理の対象です。新機能を導入しても、従来のツール呼び出しテストとセキュリティレビューを省略しないでください。</p>
+<h2 style="overflow-wrap:anywhere">よくある質問</h2>
+<p><strong>Q. Tool Retrievalはツールの実行まで自動化しますか？</strong><br />A. いいえ。APIはスキーマを取得してfunction_callを生成しますが、関数の実処理はアプリケーション側のコードが行います。</p>
+<p><strong>Q. サーバー側検索では追加のAPI往復が必要ですか？</strong><br />A. Googleによると、検索、スキーマ取得、関数呼び出しは同じリクエスト内です。クライアント側検索では、アプリケーションによる検索のため追加往復が発生します。</p>
+<p><strong>Q. 有効にすれば入力料金は必ず下がりますか？</strong><br />A. いいえ。検索機能の固定入力トークンが加わり、読み込んだスキーマも課金対象です。未使用スキーマの削減がその負荷を上回るか、自社の会話で測る必要があります。</p>
+<p><strong>Q. 既存のMCPサーバーにも使えますか？</strong><br />A. GoogleはGemini APIのMCPサーバーツールを遅延対象にできると説明しています。ただし、自社環境の設定や権限要件への適合は未検証です。</p>
+<h2 style="overflow-wrap:anywhere">出典と確認範囲</h2>
+<p>出典はGoogle AIの公式記事「Introducing Tool Retrieval in the Gemini API」です。2026年11月19日公開。確認日は2026年11月22日です。記事中の機能、設定例、課金説明はGoogleの公開情報に基づき、提供企業の説明として記載しました。</p>
+<p>確認した範囲は、Tool Retrievalのサーバー側・クライアント側の仕組み、MCPサーバー対応、prefix cachingとの関係、および課金の説明です。第三者環境での性能、トークン削減率、検索精度、応答遅延、費用対効果は検証していません。公式仕様の更新、プレビュー条件の変更、一般提供への移行があれば再確認が必要です。</p>
+<p>出典URL：<a href="https://blog.google/innovation-and-ai/technology/developers-tools/gemini-api-tool-retrieval/">https://blog.google/innovation-and-ai/technology/developers-tools/gemini-api-tool-retrieval/</a></p>
+</article><p><a href="/">← Miraigent AI ニュース のトップへ</a></p></main><footer class="site">© 2026 Miraigent AI ニュース</footer></body></html>
